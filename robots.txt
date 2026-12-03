@@ -17,4 +17,4 @@ Disallow: /?r=
 Disallow: /?photo=
 Disallow: /?creer=
 
-Sitemap: https://recette-xi.vercel.app/sitemap.xml
+Sitemap: https://mise.montappli.com/sitemap.xml

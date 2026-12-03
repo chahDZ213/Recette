@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>mise. — la recette, sans le bouton pause</title>
 <meta name="description" content="Importe une recette depuis une vidéo ou un lien, ajuste les portions d'un geste et cuisine en mains libres : étapes lues à voix haute, minuteurs intégrés, liste de courses automatique." />
-<link rel="canonical" href="https://recette-xi.vercel.app/" />
+<link rel="canonical" href="https://mise.montappli.com/" />
+<meta name="author" content="Chahine Meftout" />
+<link rel="author" href="https://montappli.com/founder/" />
 <link rel="manifest" href="/manifest.json" />
 <script defer src="/_vercel/insights/script.js"></script>
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#E9DFCC" />
@@ -20,10 +22,10 @@
 <!-- aperçu des liens partagés (WhatsApp, iMessage, LinkedIn…) -->
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="mise." />
-<meta property="og:url" content="https://recette-xi.vercel.app/" />
+<meta property="og:url" content="https://mise.montappli.com/" />
 <meta property="og:title" content="mise. — la recette, sans le bouton pause" />
 <meta property="og:description" content="Importe une recette depuis une vidéo ou un lien, ajuste les portions d'un geste et cuisine en mains libres." />
-<meta property="og:image" content="https://recette-xi.vercel.app/og-image.png" />
+<meta property="og:image" content="https://mise.montappli.com/og-image.png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta property="og:image:alt" content="mise. — la recette, sans le bouton pause" />
@@ -31,28 +33,57 @@
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="mise. — la recette, sans le bouton pause" />
 <meta name="twitter:description" content="Importe une recette depuis une vidéo ou un lien, ajuste les portions d'un geste et cuisine en mains libres." />
-<meta name="twitter:image" content="https://recette-xi.vercel.app/og-image.png" />
+<meta name="twitter:image" content="https://mise.montappli.com/og-image.png" />
 <link href="/fonts/fonts.css" rel="stylesheet" />
+<!-- Graphe d'entités : mêmes @id que sur https://montappli.com (application,
+     studio, fondateur). Ne pas les modifier. Aucune note ni aucun avis. -->
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@graph": [
     {
-      "@type": "Organization",
-      "@id": "https://recette-xi.vercel.app/#org",
-      "name": "montappli",
-      "legalName": "Chahine Meftout trading as montappli",
-      "url": "https://recette-xi.vercel.app/"
+      "@type": "WebApplication",
+      "@id": "https://montappli.com/apps/mise/#app",
+      "name": "mise.",
+      "url": "https://mise.montappli.com/",
+      "description": "Importe une recette depuis une vidéo, un lien, une photo ou un texte, ajuste les portions et cuisine en mains libres : étapes lues à voix haute, minuteurs intégrés, liste de courses automatique.",
+      "applicationCategory": "LifestyleApplication",
+      "operatingSystem": "Any (web browser)",
+      "inLanguage": ["fr", "en"],
+      "image": "https://mise.montappli.com/og-image.png",
+      "subjectOf": { "@type": "WebPage", "url": "https://montappli.com/apps/mise/" },
+      "creator": { "@id": "https://montappli.com/founder/#person" },
+      "author": { "@id": "https://montappli.com/founder/#person" },
+      "publisher": { "@id": "https://montappli.com/#organization" },
+      "offers": [
+        { "@type": "Offer", "name": "mise. Free", "price": "0", "priceCurrency": "GBP" },
+        { "@type": "Offer", "name": "mise. Plus — mensuel", "price": "2.99", "priceCurrency": "GBP" }
+      ]
     },
     {
-      "@type": "SoftwareApplication",
+      "@type": "WebSite",
+      "@id": "https://mise.montappli.com/#website",
+      "url": "https://mise.montappli.com/",
       "name": "mise.",
-      "applicationCategory": "LifestyleApplication",
-      "operatingSystem": "Web, iOS, Android",
-      "url": "https://recette-xi.vercel.app/",
-      "description": "Importe une recette depuis une vidéo ou un lien, ajuste les portions et cuisine en mains libres.",
       "inLanguage": ["fr", "en"],
-      "publisher": { "@id": "https://recette-xi.vercel.app/#org" }
+      "publisher": { "@id": "https://montappli.com/#organization" },
+      "about": { "@id": "https://montappli.com/apps/mise/#app" }
+    },
+    {
+      "@type": "Person",
+      "@id": "https://montappli.com/founder/#person",
+      "name": "Chahine Meftout",
+      "jobTitle": "Founder & Software Developer",
+      "url": "https://montappli.com/founder/",
+      "worksFor": { "@id": "https://montappli.com/#organization" }
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://montappli.com/#organization",
+      "name": "montappli",
+      "legalName": "Chahine Meftout trading as montappli",
+      "url": "https://montappli.com/",
+      "founder": { "@id": "https://montappli.com/founder/#person" }
     }
   ]
 }
@@ -647,6 +678,7 @@
     <a href="/legal/#accessibilite" style="color:var(--muted)">Accessibilité</a>
   </p>
   <p id="copyright" style="font-size:12px;color:var(--muted);text-align:center;opacity:.8">© <span id="copyYear">2026</span> Chahine Meftout trading as montappli</p>
+  <p id="builtBy" style="font-size:12px;color:var(--muted);text-align:center;opacity:.8;margin-top:4px">Conçu et développé par <a href="https://montappli.com/founder/" style="color:var(--muted)">Chahine Meftout</a> — fondateur de <a href="https://montappli.com/" style="color:var(--muted)">montappli</a></p>
 </section>
 
 <!-- RECETTE -->
