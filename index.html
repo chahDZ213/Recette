@@ -1248,6 +1248,10 @@ const STR={
   premiumBuyBtn:"✨ Passer premium — 2,99 £/mois", premiumOr:"— ou avec un code d'accès —",
   premiumBuyErr:"Impossible d'ouvrir le paiement. Réessaie.", premiumNeedLogin:"Connecte-toi d'abord pour passer premium.",
   payChecking:"Vérification du paiement…", payThanks:"Paiement confirmé — premium activé ✨",
+  recettesChargement:"Chargement de tes recettes…",
+  recettesInjoignables:"Tes recettes n'ont pas pu être chargées. Elles sont toujours dans ton compte : nouvel essai automatique.",
+  envoiEnAttente:"Pas encore enregistré dans ton compte. Nouvel essai automatique dès que possible.",
+  envoiReussi:"Tout est enregistré dans ton compte ✅",
   recettesHorsLigne:"Pas de réseau — voici la copie de tes recettes gardée sur cet appareil.",
   weekPlatIndispo:"Plat indisponible hors ligne",
   payCancelled:"Paiement annulé.", payNotPaid:"Paiement non confirmé. Réessaie depuis les réglages.",
@@ -1389,6 +1393,10 @@ const STR={
   premiumBuyBtn:"✨ Go premium — £2.99/month", premiumOr:"— or with an access code —",
   premiumBuyErr:"Couldn't open the payment page. Please try again.", premiumNeedLogin:"Log in first to go premium.",
   payChecking:"Checking your payment…", payThanks:"Payment confirmed — premium unlocked ✨",
+  recettesChargement:"Loading your recipes…",
+  recettesInjoignables:"Your recipes couldn't be loaded. They are still in your account: retrying automatically.",
+  envoiEnAttente:"Not saved to your account yet. Retrying automatically as soon as possible.",
+  envoiReussi:"Everything is saved to your account ✅",
   recettesHorsLigne:"No connection — showing the copy of your recipes kept on this device.",
   weekPlatIndispo:"Dish unavailable offline",
   payCancelled:"Payment cancelled.", payNotPaid:"Payment not confirmed. Try again from the settings.",
@@ -2025,15 +2033,17 @@ function ingEmoji(name){
    l'un des deux : le dernier qui écrit aurait emporté tout le document. Clé par
    clé, le plus récent gagne, et les deux appareils gardent leur apport.
 
-   Volontairement absents : thème, couleur d'accent, fond, langue, dernière vue.
-   Ce sont des réglages d'appareil — un téléphone en sombre et un ordinateur en
-   clair est un choix, pas une anomalie à réparer. La langue reste locale aussi :
-   la synchroniser déclencherait une retraduction payante de la bibliothèque au
-   premier lancement sur le nouvel appareil.                                   */
-const CLES_SYNC=["mise_shopping","mise_shopping_note","mise_week"];
+   Les réglages d'affichage (thème, accent, fonds, langue) suivent aussi : ne
+   restent sur l'appareil que des états sans valeur (dernière vue, bannières).  */
+const CLES_CONTENU=["mise_shopping","mise_shopping_note","mise_week"];
+const CLES_REGLAGES=["mise_theme","mise_accent","mise_bg_light","mise_bg_dark","mise_lang"];
+const CLES_SYNC=CLES_CONTENU.concat(CLES_REGLAGES);
 let prefsIndisponibles=false;   // table pas encore créée : on reste local, sans se répéter
 let pousseeTimer=null;
+let prefsAEnvoyer=false;        // une modification locale n'est pas encore confirmée par le serveur
+let filePrefs=Promise.resolve();
 
+function lireLocal(cle){ try{ return localStorage.getItem(cle); }catch(e){ return null; } }
 function cleHorodatage(cle){ return "mise_maj_"+cle; }
 
 /* Date de modification locale d'une clé. Une valeur présente sans horodatage
@@ -2041,32 +2051,31 @@ function cleHorodatage(cle){ return "mise_maj_"+cle; }
    sera écrit ensuite, mais plus récent que « rien », pour qu'elle monte au
    cloud au lieu d'être ignorée. */
 function horodatageLocal(cle){
-  try{
-    const h=parseInt(localStorage.getItem(cleHorodatage(cle))||"0",10);
-    if(h>0) return h;
-    return localStorage.getItem(cle)!=null ? 1 : 0;
-  }catch(e){ return 0; }
+  const h=parseInt(lireLocal(cleHorodatage(cle))||"0",10);
+  if(h>0) return h;
+  const v=lireLocal(cle);
+  // L'accent par défaut était écrit à chaque lancement : ce n'est pas un choix.
+  if(v==null || (cle==="mise_accent" && v==="rose")) return 0;
+  return 1;
 }
 
-/* Écrit une valeur et l'horodate — sauf si elle n'a pas changé. renderShopping()
-   et renderWeek() réécrivent la même chose à chaque affichage (dédoublonnage,
-   élagage) : horodater là-dessus aurait fait passer un simple affichage pour
-   une modification, et un appareil juste consulté aurait écrasé le travail de
-   l'autre. */
+/* Écrit une valeur et l'horodate — sauf si elle n'a pas changé. */
 function enregistrerSync(cle, valeur){
-  let avant=null; try{ avant=localStorage.getItem(cle); }catch(e){}
-  if(avant===valeur) return;
+  if(lireLocal(cle)===valeur) return;
   try{
+    // jamais plus ancien que la version qu'on remplace, même si l'horloge retarde
+    const maj=Math.max(Date.now(), horodatageLocal(cle)+1);
     localStorage.setItem(cle, valeur);
-    localStorage.setItem(cleHorodatage(cle), String(Date.now()));
+    localStorage.setItem(cleHorodatage(cle), String(maj));
   }catch(e){ return; }
+  prefsAEnvoyer=true;
   planifierPoussee();
 }
 
-function planifierPoussee(){
+function planifierPoussee(delai){
   if(prefsIndisponibles || !(sb && currentUserId)) return;
   clearTimeout(pousseeTimer);
-  pousseeTimer=setTimeout(pousserPrefs, 1500);   // on coche dix articles d'affilée : un seul envoi
+  pousseeTimer=setTimeout(synchroniserPrefs, delai||1500);   // on coche dix articles d'affilée : un seul envoi
 }
 
 function noterPrefsIndisponibles(e){
@@ -2076,56 +2085,111 @@ function noterPrefsIndisponibles(e){
     prefsIndisponibles=true;
     console.info("mise_prefs absente : courses et menu restent sur l'appareil. Appliquer supabase/0001_mise_prefs.sql.");
   } else {
-    console.warn("Synchro des contenus:", e);   // réseau : on retentera à la prochaine modification
+    console.warn("Synchro des contenus:", e);
+    prefsAEnvoyer=true;               // dans le doute, rien n'est considéré comme arrivé
+    planifierPoussee(20000);
   }
 }
 
-async function pousserPrefs(){
-  if(prefsIndisponibles || !(sb && currentUserId)) return;
-  const donnees={};
-  for(const cle of CLES_SYNC){
-    let v=null; try{ v=localStorage.getItem(cle); }catch(e){}
-    if(v==null) continue;
-    donnees[cle]={ v, maj:horodatageLocal(cle) };
-  }
-  try{
-    const { error }=await sb.from("mise_prefs")
-      .upsert({ user_id:currentUserId, donnees, maj_at:new Date().toISOString() }, { onConflict:"user_id" });
-    if(error) throw error;
-  }catch(e){ noterPrefsIndisponibles(e); }
+/* Une seule opération, toujours la même : lire le compte, fusionner clé par
+   clé, réécrire si l'appareil avait du plus récent. On n'écrit JAMAIS sans
+   avoir lu : un téléphone neuf qui envoyait son document sans avoir reçu
+   celui du compte effaçait tout ce qu'il ne connaissait pas encore.
+   Rend true si le compte et l'appareil sont d'accord. */
+function synchroniserPrefs(){
+  clearTimeout(pousseeTimer);
+  filePrefs=filePrefs.then(fusionnerPrefs, fusionnerPrefs);
+  return filePrefs;
 }
-
-/* À la connexion : clé par clé, le plus récent des deux côtés gagne.
-   Appelée APRÈS le chargement des recettes — renderWeek() élague les jours qui
-   pointent vers une recette absente, et sur une bibliothèque pas encore
-   chargée il aurait effacé la semaine tout juste reçue. */
 async function fusionnerPrefs(){
-  if(prefsIndisponibles || !(sb && currentUserId)) return;
-  let distant={};
+  if(prefsIndisponibles) return true;
+  if(!(sb && currentUserId)) return false;
+  const uid=currentUserId;
   try{
-    const { data, error }=await sb.from("mise_prefs").select("donnees").eq("user_id",currentUserId).maybeSingle();
-    if(error) throw error;
-    distant=(data && data.donnees) || {};
-  }catch(e){ noterPrefsIndisponibles(e); return; }
-
-  let recu=false, localPlusRecent=false;
-  for(const cle of CLES_SYNC){
-    const d=distant[cle];
-    const majDistante=(d && typeof d.maj==="number") ? d.maj : 0;
-    const majLocale=horodatageLocal(cle);
-    if(d && typeof d.v==="string" && majDistante>majLocale){
-      try{
-        localStorage.setItem(cle, d.v);
-        localStorage.setItem(cleHorodatage(cle), String(majDistante));
-        recu=true;
-      }catch(e){}
-    } else if(majLocale>majDistante){
-      localPlusRecent=true;
+    for(let essai=0; essai<4; essai++){
+      const { data, error }=await limite(sb.from("mise_prefs").select("donnees,maj_at").eq("user_id",uid).maybeSingle());
+      if(error) throw error;
+      if(uid!==currentUserId) return false;
+      const donnees={...((data && data.donnees)||{})};
+      const recues=[]; let aEcrire=false;
+      for(const cle of CLES_SYNC){
+        const d=donnees[cle], v=lireLocal(cle);
+        const majDistante=(d && typeof d.v==="string" && typeof d.maj==="number") ? d.maj : 0;
+        const majLocale=horodatageLocal(cle);
+        // À égalité, le compte l'emporte : c'est lui qui fait foi.
+        if(majDistante && majDistante>=majLocale){
+          if(d.v!==v) recues.push(cle);
+          try{
+            localStorage.setItem(cle, d.v);
+            localStorage.setItem(cleHorodatage(cle), String(majDistante));
+          }catch(e){}
+        } else if(majLocale>majDistante && v!=null){
+          donnees[cle]={ v, maj:majLocale }; aEcrire=true;
+        }
+      }
+      if(recues.length) afficherPrefsRecues(recues);
+      if(!aEcrire){ prefsAEnvoyer=false; return true; }
+      prefsAEnvoyer=false;            // remis à true par toute modification faite pendant l'envoi
+      const ligne={ donnees, maj_at:new Date().toISOString() };
+      // L'écriture ne passe que si personne n'a écrit depuis notre lecture.
+      const q=data
+        ? sb.from("mise_prefs").update(ligne).eq("user_id",uid).eq("maj_at",data.maj_at).select("user_id")
+        : sb.from("mise_prefs").insert({ user_id:uid, ...ligne }).select("user_id");
+      const res=await limite(q);
+      if(!res.error && res.data && res.data.length) return true;
+      prefsAEnvoyer=true;
+      if(res.error && res.error.code!=="23505") throw res.error;
+      // un autre appareil a écrit entre-temps : on relit et on refusionne
     }
-  }
-  // Les écrans concernés peuvent être déjà à l'affichage : on les redessine.
-  if(recu){ try{ renderShopping(); }catch(e){} try{ renderWeek(); }catch(e){} }
-  if(localPlusRecent) pousserPrefs();
+    throw new Error("mise_prefs : écritures concurrentes");
+  }catch(e){ noterPrefsIndisponibles(e); return prefsIndisponibles; }
+}
+// Les écrans concernés peuvent être déjà à l'affichage : on les redessine.
+function afficherPrefsRecues(cles){
+  try{
+    if(cles.some(c=>CLES_CONTENU.includes(c))){ renderShopping(); renderWeek(); }
+    if(cles.some(c=>CLES_REGLAGES.includes(c))) appliquerReglages();
+  }catch(e){ console.warn("Affichage des contenus reçus:", e); }
+}
+function appliquerReglages(){
+  initTheme();
+  applyAccent(lireLocal("mise_accent")||"rose");
+  const l=lireLocal("mise_lang")==="en"?"en":"fr";
+  // Sans traduction ici : la bibliothèque du compte est déjà dans cette langue.
+  if(l!==curLang){ curLang=l; applyLang(); renderList(); }
+}
+
+/* Ces clés ne portent pas l'identifiant du compte. `mise_proprio` dit à qui
+   elles sont ; quand le compte change, elles sont mises de côté sous son
+   identifiant, pour ne ni fuir chez le suivant ni se perdre. */
+function rangerPrefs(uid, garder){
+  try{
+    if(garder && uid){
+      const cote={};
+      CLES_SYNC.forEach(c=>{ const v=lireLocal(c), maj=horodatageLocal(c); if(v!=null && maj) cote[c]={ v, maj }; });
+      localStorage.setItem("mise_prefs_attente_"+uid, JSON.stringify(cote));
+    }
+    CLES_CONTENU.forEach(c=>localStorage.removeItem(c));
+    CLES_REGLAGES.forEach(c=>localStorage.removeItem(c));
+    CLES_SYNC.forEach(c=>localStorage.removeItem(cleHorodatage(c)));
+    localStorage.removeItem("mise_proprio");
+  }catch(e){}
+}
+function reprendrePrefs(uid){
+  const proprio=lireLocal("mise_proprio");
+  if(proprio && proprio!==uid) rangerPrefs(proprio, true);
+  try{
+    const cote=JSON.parse(lireLocal("mise_prefs_attente_"+uid)||"null");
+    if(cote) CLES_SYNC.forEach(c=>{
+      if(cote[c] && cote[c].maj>horodatageLocal(c)){
+        localStorage.setItem(c, cote[c].v);
+        localStorage.setItem(cleHorodatage(c), String(cote[c].maj));
+      }
+    });
+    localStorage.removeItem("mise_prefs_attente_"+uid);
+    localStorage.setItem("mise_proprio", uid);
+  }catch(e){}
+  if(proprio!==uid) appliquerReglages();
 }
 
 // ---- liste de courses ----
@@ -2192,7 +2256,10 @@ function renderShopping(){
   initShopNote();
   const box=$("shoppingList"), empty=$("shoppingEmpty"), recLbl=$("shopRecipesLbl");
   const list=dedupeShopping(getShopping());
-  setShopping(list);   // nettoie les doublons déjà enregistrés
+  /* Nettoie les doublons déjà enregistrés, SANS horodater : afficher n'est pas
+     modifier. Un téléphone neuf qui ouvrait cet écran avant d'avoir reçu le
+     compte enregistrait une liste vide datée de maintenant, donc gagnante. */
+  if(list.length){ try{ localStorage.setItem("mise_shopping", JSON.stringify(list)); }catch(e){} }
   box.innerHTML="";
   if(!list.length){ empty.classList.remove("hidden"); box.classList.add("hidden"); $("shopClear").classList.add("hidden"); if(recLbl) recLbl.classList.add("hidden"); return; }
   empty.classList.add("hidden"); box.classList.remove("hidden"); $("shopClear").classList.remove("hidden"); if(recLbl) recLbl.classList.remove("hidden");
@@ -2412,8 +2479,7 @@ async function persistRecipeChange(){
   const entry = allCache.find(x=>x._id===recipe._id);
   if(!entry) return;
   Object.assign(entry, {...recipe});
-  const clean = {...recipe}; delete clean._dbid;
-  if(sb && entry._dbid){ try{ await sb.from("recipes").update({ data: clean }).eq("id", entry._dbid); }catch(e){} }
+  marquer(entry, "data");
   renderList();
 }
 
@@ -2439,8 +2505,7 @@ async function translateAllRecipes(){
           entry.title=r.title; entry.ingredients=r.ingredients; entry.steps=r.steps;
           entry.original=JSON.parse(JSON.stringify(r.ingredients));
           entry._lang=targetLang;
-          const clean={...entry}; delete clean._dbid;
-          if(sb && entry._dbid){ try{ await sb.from("recipes").update({ data: clean }).eq("id", entry._dbid); }catch(e){} }
+          marquer(entry, "data");
           // si cette recette est ouverte à l'écran, on la rafraîchit
           if(recipe && recipe._id===entry._id){
             Object.assign(recipe, { title:entry.title, ingredients:entry.ingredients, steps:entry.steps, original:entry.original, _lang:targetLang });
@@ -2476,12 +2541,10 @@ function renderWeek(){
   box.innerHTML="";
   let total=0;
   WEEK_DAYS.forEach((name,d)=>{
-    /* Un jour qui pointe vers une recette supprimée est retiré — mais
-       seulement quand le serveur a répondu. Sur une bibliothèque vide parce
-       que le réseau a manqué, cet élagage effaçait toute la semaine, et
-       l'effacement, lui, était bien enregistré. */
+    /* Un jour qui pointe vers une recette supprimée n'est pas montré, une fois
+       que le serveur a répondu. Rien n'est réécrit : la recette peut venir
+       d'un autre appareil et n'être simplement pas encore arrivée ici. */
     let ids=cloudFiable ? (w[d]||[]).filter(id=>allCache.some(r=>r._id===id)) : (w[d]||[]);
-    if(ids.length!==(w[d]||[]).length){ w[d]=ids; setWeek(w); }
     total+=ids.length;
     const card=document.createElement("div");
     card.style.cssText="background:var(--surface);border:1px solid "+(d===today?"var(--accent)":"var(--line)")+";border-radius:16px;padding:14px 16px;margin-bottom:12px";
@@ -2739,6 +2802,9 @@ function getSaved(){ return allCache; }
    bibliothèque vide ne se distingue pas d'une perte de données : on croit tout
    avoir perdu alors que rien n'a bougé côté serveur.
 
+   Ce n'est qu'une copie de lecture : le compte Supabase fait foi, et ce qui
+   n'y est pas encore arrivé attend dans la file d'envoi plus bas.
+
    Trois règles tiennent ce miroir honnête :
    - il est écrit UNIQUEMENT après une lecture réussie du serveur, donc un
      échec réseau ne peut jamais l'effacer ;
@@ -2756,8 +2822,8 @@ function cleMiroir(){ return currentUserId ? "mise_recipes_"+currentUserId : nul
 
 function allegerPourMiroir(r){
   const c={...r};
-  delete c._dbid;                     // identifiant de ligne : il revient du serveur
-  if(typeof c.image==="string" && c.image.startsWith("data:")) c.image=null;
+  // _sansPhoto : la photo existe dans le compte, elle manque seulement ici.
+  if(typeof c.image==="string" && c.image.startsWith("data:")){ c.image=null; c._sansPhoto=true; }
   return c;
 }
 
@@ -2767,7 +2833,7 @@ function ecrireMiroir(){
   // Le quota du navigateur n'est pas annoncé : on écrit, et si ça déborde on
   // garde la moitié la plus récente plutôt que de ne rien garder du tout.
   for(;;){
-    try{ localStorage.setItem(cle, JSON.stringify({ v:1, maj:Date.now(), recettes:liste })); return; }
+    try{ localStorage.setItem(cle, JSON.stringify({ v:2, maj:Date.now(), recettes:liste })); return; }
     catch(e){
       if(liste.length<=10){ try{ localStorage.removeItem(cle); }catch(_e){} return; }
       liste=liste.slice(0, Math.floor(liste.length/2));
@@ -2787,50 +2853,279 @@ function lireMiroir(){
     const brut=localStorage.getItem(cle); if(!brut) return null;
     const d=JSON.parse(brut);
     const l=(d && Array.isArray(d.recettes)) ? d.recettes : (Array.isArray(d) ? d : null);
-    return (l && l.length) ? l : null;
+    if(!(l && l.length)) return null;
+    const v=(d && d.v)||1;
+    // La v1 retirait les photos sans le noter.
+    if(v<2) l.forEach(x=>{ if(x && !x.image) x._sansPhoto=true; });
+    return { v, recettes:l };
   }catch(e){ return null; }
 }
 
-async function loadRecipesFromDB(){
-  cloudFiable=false;
-  // 1. le miroir d'abord : la bibliothèque est à l'écran sans attendre le réseau
+/* ---- file d'envoi des recettes ----
+   Toute modification passe par marquer(). Elle est notée ici, envoyée au
+   compte, et n'est rayée que lorsque Supabase a CONFIRMÉ l'écriture. Avant,
+   l'échec d'un envoi était ignoré (supabase-js rend l'erreur, il ne la lève
+   pas) : la recette semblait gardée sur le téléphone, et n'existait nulle part
+   ailleurs. La file survit à la fermeture de l'app, rangée par compte.
+
+   _id de recette -> { champs:{data,fav,saved}, suppr, dbid, essaye, entree } */
+let attente=new Map(), attenteUid=null;
+let touchees=new Map();               // modifié depuis le début du chargement en cours
+let vidageEnCours=null, attenteTimer=null, attenteDelai=10000, attenteAnnoncee=false;
+
+// Une requête qui ne répond jamais bloquerait toute la file.
+function limite(requete, ms){
+  const c=new AbortController();
+  const h=setTimeout(()=>c.abort(), ms||30000);
+  return Promise.resolve(requete.abortSignal(c.signal)).finally(()=>clearTimeout(h));
+}
+function cleAttente(uid){ return "mise_attente_"+uid; }
+function chargerAttente(){
+  if(attenteUid===currentUserId) return;
+  attenteUid=currentUserId; attente=new Map();
+  clearTimeout(attenteTimer); attenteDelai=10000; attenteAnnoncee=false;
+  try{
+    JSON.parse(lireLocal(cleAttente(attenteUid))||"[]").forEach(([id,a])=>attente.set(id,{ ...a, rev:0 }));
+  }catch(e){}
+}
+function ecrireAttente(){
+  if(!attenteUid) return;
+  const cle=cleAttente(attenteUid);
+  const ecrire=()=>{
+    if(attente.size) localStorage.setItem(cle, JSON.stringify([...attente]));
+    else localStorage.removeItem(cle);
+  };
+  try{ ecrire(); }
+  catch(e){
+    // Plus de place : ce qui n'est pas encore dans le compte passe avant la copie de lecture.
+    try{ localStorage.removeItem(cleMiroir()); ecrire(); }
+    catch(_e){ console.warn("File d'envoi gardée en mémoire seulement:", _e); }
+  }
+}
+function donneesPropres(e){ const c={...e}; delete c._dbid; delete c._ts; delete c._sansPhoto; return c; }
+
+function marquer(entry, ...champs){
+  if(!sb || !currentUserId || !entry || !entry._id) return;
+  chargerAttente();
+  [attente, touchees].forEach(m=>{
+    // Ni ligne connue ni création : une recette de l'ancien miroir. Elle est
+    // sans doute déjà dans le compte, on l'y cherchera avant d'insérer.
+    const a=m.get(entry._id)||{ champs:{}, rev:0, essaye:!entry._dbid && !champs.includes("nouvelle") };
+    champs.forEach(c=>{ if(c==="suppr"||c==="nouvelle") a[c]=true; else a.champs[c]=true; });
+    a.entree=entry; a.dbid=entry._dbid||a.dbid; a.rev++;
+    m.set(entry._id, a);
+  });
+  ecrireAttente();
+  viderAttente();
+}
+
+async function envoyer(a, uid){
+  const e=a.entree;
+  const verifier=r=>{ if(r.error) throw r.error; return r.data; };
+  let dbid=a.dbid||e._dbid;
+  if(!dbid && a.essaye){
+    // Un premier envoi a pu aboutir sans que la réponse nous parvienne : on
+    // cherche la recette avant de recréer un doublon.
+    const l=verifier(await limite(sb.from("recipes").select("id").eq("user_id",uid).eq("data->>_id",e._id).limit(1)));
+    if(l && l.length) dbid=l[0].id;
+  }
+  if(a.suppr){
+    if(dbid) verifier(await limite(sb.from("recipes").delete().eq("id",dbid)));
+    return;
+  }
+  if(dbid){ a.dbid=dbid; e._dbid=dbid; }
+  if(dbid && a.champs.data && e._sansPhoto){
+    // Modifiée depuis la copie allégée : on reprend la photo du compte, sinon
+    // l'envoi l'effacerait.
+    if(!e.image){
+      const l=verifier(await limite(sb.from("recipes").select("data->image").eq("id",dbid).limit(1)));
+      if(l && l.length) e.image=l[0].image;
+    }
+    delete e._sansPhoto;
+  }
+  if(dbid){
+    const maj={};
+    if(a.champs.data) maj.data=donneesPropres(e);
+    if(a.champs.fav) maj.fav=!!e.fav;
+    if(a.champs.saved) maj.saved=!!e.saved;
+    verifier(await limite(sb.from("recipes").update(maj).eq("id",dbid)));
+  } else {
+    a.essaye=true; ecrireAttente();
+    const d=verifier(await limite(sb.from("recipes")
+      .insert({ user_id:uid, data:donneesPropres(e), fav:!!e.fav, saved:!!e.saved }).select("id,created_at").single()));
+    a.dbid=d.id; e._dbid=d.id;
+    const live=allCache.find(x=>x._id===e._id); if(live) live._dbid=d.id;
+  }
+}
+
+function viderAttente(){
+  if(vidageEnCours) return vidageEnCours;
+  if(!attente.size || !currentUserId || attenteUid!==currentUserId) return Promise.resolve();
+  clearTimeout(attenteTimer);
+  const uid=currentUserId;
+  vidageEnCours=(async()=>{
+    await null;                       // laisse vidageEnCours être affecté
+    const rates=new Set();
+    try{
+      for(;;){
+        if(uid!==currentUserId) return;
+        const suivant=[...attente].find(([id])=>!rates.has(id));
+        if(!suivant) break;
+        const [id,a]=suivant, rev=a.rev;
+        try{
+          await envoyer(a, uid);
+          if(uid!==currentUserId) return;
+          // modifiée pendant l'envoi : elle repart au tour suivant
+          if(a.rev===rev) attente.delete(id);
+        }catch(err){
+          console.warn("Envoi au compte:", err);
+          if(uid!==currentUserId) return;
+          rates.add(id);
+        }
+        ecrireAttente();
+      }
+      if(attente.size){
+        if(!attenteAnnoncee){ attenteAnnoncee=true; toast(t("envoiEnAttente")); }
+        attenteTimer=setTimeout(viderAttente, attenteDelai);
+        attenteDelai=Math.min(attenteDelai*2, 300000);
+      } else {
+        attenteDelai=10000;
+        if(attenteAnnoncee){ attenteAnnoncee=false; toast(t("envoiReussi")); }
+      }
+    } finally { vidageEnCours=null; }
+  })();
+  return vidageEnCours;
+}
+
+// Repose sur une liste venue du serveur (ou du miroir) ce qu'il ne sait pas encore.
+function appliquerAttente(liste){
+  [touchees, attente].forEach(m=>{
+    for(const [id,a] of [...m]){
+      const i=liste.findIndex(x=>x._id===id);
+      if(a.suppr){ if(i>=0) liste.splice(i,1); continue; }
+      if(i>=0){
+        const cible=liste[i];
+        if(cible!==a.entree){
+          if(a.champs.data){
+            const photo=cible.image;
+            Object.assign(cible, donneesPropres(a.entree), { fav:cible.fav, saved:cible.saved });
+            if(a.entree._sansPhoto && !cible.image) cible.image=photo;
+          }
+          if(a.champs.fav) cible.fav=!!a.entree.fav;
+          if(a.champs.saved) cible.saved=!!a.entree.saved;
+          a.entree=cible;
+        }
+      } else if(m===touchees ? a.nouvelle : !a.dbid){
+        liste.push(a.entree);         // créée ici, pas encore dans la réponse du serveur
+      }
+    }
+  });
+  liste.sort((x,y)=>(y._ts||0)-(x._ts||0));
+  return liste;
+}
+
+/* Lecture par petits lots. Les photos personnelles sont dans les recettes :
+   tout demander d'un coup finissait par dépasser le délai du serveur, et un
+   téléphone neuf, sans copie locale, affichait alors une bibliothèque vide. */
+async function lireToutesLesRecettes(uid, surLot){
+  const lignes=[]; let dernier=null, taille=30, echecs=0;
+  for(;;){
+    let q=sb.from("recipes").select("id,data,fav,saved,created_at").eq("user_id",uid).order("id",{ascending:true}).limit(taille);
+    if(dernier!=null) q=q.gt("id",dernier);
+    let res;
+    try{ res=await limite(q); }catch(e){ res={ error:e }; }
+    if(uid!==currentUserId) return null;
+    if(res.error){
+      if(++echecs>=4) throw res.error;
+      taille=Math.max(1, Math.floor(taille/3));
+      await new Promise(ok=>setTimeout(ok, 400*echecs));
+      continue;
+    }
+    echecs=0;
+    const lot=res.data||[];
+    lot.forEach(row=>lignes.push({ ...(row.data||{}), _dbid:row.id, fav:!!row.fav, saved:!!row.saved, _ts:new Date(row.created_at).getTime() }));
+    if(lot.length<taille) return lignes;
+    dernier=lot[lot.length-1].id;
+    surLot(lignes);
+  }
+}
+
+let etatChargement="ok";              // "cours" | "ok" | "echec" : une liste vide doit dire pourquoi
+let chargementNo=0, rechargeTimer=null, rechargeDelai=10000;
+/* `prefs` : promesse de la synchro des réglages. La traduction automatique
+   l'attend, sinon un téléphone neuf, en français par défaut, retraduirait
+   (et ferait payer) une bibliothèque anglaise avant d'en apprendre la langue. */
+async function loadRecipesFromDB(prefs){
+  clearTimeout(rechargeTimer);
+  const no=++chargementNo, uid=currentUserId;
+  cloudFiable=false; etatChargement="cours"; touchees=new Map();
+  if(!(sb && uid)){ etatChargement="ok"; allCache=[]; renderList(); return; }
+  chargerAttente();
+  // 1. la copie locale d'abord : la bibliothèque est à l'écran sans attendre le réseau
   const miroir=lireMiroir();
-  allCache=miroir||[];
-  if(miroir) renderList();
-  if(!(sb && currentUserId)){ renderList(); return; }
+  if(!allCache.length) allCache=appliquerAttente(miroir ? miroir.recettes : []);
+  const depart=allCache.length;
+  renderList();
   // 2. puis le serveur, qui fait foi
   try{
-    const { data, error } = await sb.from("recipes").select("id,data,fav,saved,created_at").order("created_at",{ascending:false});
-    if(error) throw error;
-    allCache=(data||[]).map(row=>({ ...(row.data||{}), _dbid:row.id, fav:!!row.fav, saved:!!row.saved, _ts:new Date(row.created_at).getTime() }));
-    cloudFiable=true;
+    const lignes=await lireToutesLesRecettes(uid, partiel=>{
+      if(no!==chargementNo || depart) return;
+      allCache=appliquerAttente(partiel.slice()); renderList();
+    });
+    if(!lignes || no!==chargementNo) return;
+    allCache=appliquerAttente(lignes);
+    cloudFiable=true; etatChargement="ok"; rechargeDelai=10000;
+    /* Rattrapage : l'ancien miroir (v1) peut contenir des recettes dont l'envoi
+       avait échoué sans bruit. Elles n'existent que sur ce téléphone : on les
+       remonte dans le compte. La v2 n'en a pas besoin, elle a la file. */
+    if(miroir && miroir.v<2){
+      const connues=new Set(allCache.map(x=>x._id));
+      miroir.recettes.filter(x=>x && x._id && x.title && !connues.has(x._id) && !(attente.get(x._id)||{}).suppr).forEach(x=>{
+        allCache.push(x); marquer(x, "data", "fav", "saved");
+      });
+      allCache.sort((x,y)=>(y._ts||0)-(x._ts||0));
+    }
     ecrireMiroir();
+    viderAttente();
   }catch(e){
+    if(no!==chargementNo) return;
     console.warn("Chargement recettes:", e);
     // On dit ce qui se passe : « rien ne s'affiche » est le pire des messages.
-    if(miroir) toast(t("recettesHorsLigne"));
-    else allCache=[];
+    etatChargement="echec";
+    toast(t(depart ? "recettesHorsLigne" : "recettesInjoignables"));
+    rechargeTimer=setTimeout(()=>loadRecipesFromDB(prefs), rechargeDelai);
+    rechargeDelai=Math.min(rechargeDelai*2, 300000);
   }
   renderList();
   // les recettes qui ne sont pas dans la langue de l'app sont traduites automatiquement,
   // même sans changement de langue (ex: recette anglaise alors que l'app est déjà en français).
-  // Jamais sur le miroir : la traduction s'enregistre côté serveur, et sans
-  // serveur elle serait refaite — donc repayée — au prochain lancement.
-  if(cloudFiable) translateAllRecipes();
+  // Jamais sur la copie locale : la traduction serait refaite — donc repayée.
+  if(cloudFiable && await prefs && no===chargementNo && uid===currentUserId) translateAllRecipes();
 }
+
+// Ce qui n'est pas arrivé repart dès que le réseau ou l'app revient, et tout de
+// suite quand l'app passe à l'arrière-plan.
+function rattraper(){
+  if(!currentUserId) return;
+  viderAttente();
+  const prefs=synchroniserPrefs();
+  if(etatChargement==="echec") loadRecipesFromDB(prefs);
+}
+window.addEventListener("online", rattraper);
+document.addEventListener("visibilitychange", ()=>{
+  if(document.visibilityState==="visible") rattraper();
+  else if(prefsAEnvoyer) synchroniserPrefs();
+});
+
 // ajoute automatiquement une recette fraîchement décodée à l'historique
 async function addToHistory(r){
   if(!sb || !currentUserId) return;
   if(!r._id) r._id="r"+Date.now();
   if(!r._lang) r._lang=curLang; // les extractions sont générées dans la langue de l'app
   r.saved=false; r.fav=false;
-  const clean={...r}; delete clean._dbid;
-  const entry={...clean, fav:false, saved:false, _ts:Date.now()};
+  const entry={...donneesPropres(r), fav:false, saved:false, _ts:Date.now()};
   allCache.unshift(entry);
-  try{
-    const { data, error } = await sb.from("recipes").insert({ user_id: currentUserId, data: clean, fav:false, saved:false }).select("id,created_at").single();
-    if(!error && data){ entry._dbid=data.id; r._dbid=data.id; entry._ts=new Date(data.created_at).getTime(); }
-  }catch(e){ console.warn("historique:", e); }
+  marquer(entry, "data", "fav", "saved", "nouvelle");
 }
 // ---- photos IA (génération via /api/generate-image) ----
 // provenance d'une image : "user" (photo perso, intouchable), "ai" (générée), "legacy" (ancienne
@@ -2868,8 +3163,7 @@ async function generatePhotoFor(entry, force){
     const live=allCache.find(x=>x._id===entry._id) || entry;
     entry.image=d.url; entry.imageSource="ai";
     live.image=d.url; live.imageSource="ai";
-    const clean={...live}; delete clean._dbid;
-    if(live._dbid){ try{ await sb.from("recipes").update({ data: clean }).eq("id", live._dbid); }catch(e){} }
+    marquer(live, "data");
     if(recipe && recipe._id===entry._id){ recipe.image=d.url; recipe.imageSource="ai"; applyHeroPhoto(); }
     renderList();
     return true;
@@ -2894,8 +3188,8 @@ $("saveBtn").addEventListener("click", async ()=>{
   let entry = recipe._id ? allCache.find(x=>x._id===recipe._id) : null;
   if(!entry){ await addToHistory(recipe); entry = allCache.find(x=>x._id===recipe._id); if(!entry) return; }
   entry.saved = !entry.saved; recipe.saved = entry.saved;
+  marquer(entry, "saved");
   refreshSaveBtn(); renderList(); updateCollLabel();
-  if(entry._dbid){ try{ await sb.from("recipes").update({ saved: entry.saved }).eq("id", entry._dbid); }catch(e){} }
 });
 // ---- menu "plus d'actions" (recette) ----
 function closeMoreMenu(){ const m=$("moreMenu"); if(m && !m.classList.contains("hidden")){ m.classList.add("hidden"); $("moreBtn").setAttribute("aria-expanded","false"); } }
@@ -2946,6 +3240,7 @@ function renderList(){
   if(!list.length){
     empty.classList.remove("hidden");
     if(searchQuery){ empty.textContent=t("emptySearch")(searchQuery); }
+    else if(etatChargement!=="ok") empty.textContent=t(etatChargement==="cours" ? "recettesChargement" : "recettesInjoignables");
     else empty.textContent = listTab==="saved" ? t("emptySaved") : t("emptyHistory");
     return;
   }
@@ -2970,24 +3265,24 @@ function renderList(){
 async function toggleFav(id){
   const r=allCache.find(x=>x._id===id); if(!r) return;
   r.fav=!r.fav; renderList();
-  if(sb && r._dbid){ try{ await sb.from("recipes").update({fav:r.fav}).eq("id", r._dbid); }catch(e){} }
+  marquer(r, "fav");
 }
 async function toggleSaved(id){
   const r=allCache.find(x=>x._id===id); if(!r) return;
   r.saved=!r.saved; renderList();
   if(recipe && recipe._id===id){ recipe.saved=r.saved; refreshSaveBtn(); updateCollLabel(); }
-  if(sb && r._dbid){ try{ await sb.from("recipes").update({saved:r.saved}).eq("id", r._dbid); }catch(e){} }
+  marquer(r, "saved");
 }
 async function unsaveRecipe(id){
   const r=allCache.find(x=>x._id===id); if(!r) return;
   r.saved=false; renderList();
   if(recipe && recipe._id===id){ recipe.saved=false; refreshSaveBtn(); updateCollLabel(); }
-  if(sb && r._dbid){ try{ await sb.from("recipes").update({saved:false}).eq("id", r._dbid); }catch(e){} }
+  marquer(r, "saved");
 }
 async function deleteRecipe(id){
   const r=allCache.find(x=>x._id===id);
   allCache=allCache.filter(x=>x._id!==id); renderList();
-  if(sb && r && r._dbid){ try{ await sb.from("recipes").delete().eq("id", r._dbid); }catch(e){} }
+  if(r) marquer(r, "suppr");
 }
 // ---- collections (intercalaires) ----
 let selectedColl="__all__";
@@ -3031,7 +3326,7 @@ async function ensureSavedFromRecipe(){
   if(!entry){ await addToHistory(recipe); entry = recipe._id ? allCache.find(x=>x._id===recipe._id) : null; if(!entry) return false; }
   if(!entry.saved){
     entry.saved=true; recipe.saved=true;
-    if(entry._dbid){ try{ await sb.from("recipes").update({ saved:true }).eq("id", entry._dbid); }catch(e){} }
+    marquer(entry, "saved");
   }
   refreshSaveBtn(); renderList(); updateCollLabel();
   return true;
@@ -3389,7 +3684,7 @@ function initTheme(){
 $("themeToggle").addEventListener("click",()=>{
   const cur=document.documentElement.getAttribute("data-theme")||"light";
   const next=cur==="dark"?"light":"dark";
-  try{ localStorage.setItem("mise_theme", next); }catch(e){}
+  enregistrerSync("mise_theme", next);
   applyTheme(next);
 });
 initTheme();
@@ -3408,7 +3703,6 @@ function applyAccent(name){
   const t=ACCENTS[name], root=document.documentElement;
   if(t.a){ root.style.setProperty("--accent",t.a); root.style.setProperty("--accent2",t.b); }
   else { root.style.removeProperty("--accent"); root.style.removeProperty("--accent2"); }
-  try{ localStorage.setItem("mise_accent",name); }catch(e){}
   document.querySelectorAll(".accent-dot").forEach(d=>d.classList.toggle("active", d.dataset.name===name));
 }
 (function initAccents(){
@@ -3417,7 +3711,7 @@ function applyAccent(name){
     const b=document.createElement("button");
     b.className="accent-dot press"; b.dataset.name=name; b.setAttribute("aria-label","couleur "+name);
     b.style.background=t.dot;
-    b.addEventListener("click",()=>applyAccent(name));
+    b.addEventListener("click",()=>{ enregistrerSync("mise_accent",name); applyAccent(name); });
     row.appendChild(b);
   });
   let saved=null; try{ saved=localStorage.getItem("mise_accent"); }catch(e){}
@@ -3477,7 +3771,7 @@ function renderBgRow(){
 }
 function applyBackground(name){
   if(!Object.prototype.hasOwnProperty.call(bgMap(),name)) return;
-  try{ localStorage.setItem(bgKey(),name); }catch(e){}
+  enregistrerSync(bgKey(),name);
   refreshBgVars();
   renderBgRow();
 }
@@ -3492,7 +3786,11 @@ function applyBackground(name){
   renderBgRow();
 })();
 $("resetTheme").addEventListener("click",()=>{
-  try{ ["mise_accent","mise_bg_light","mise_bg_dark","mise_bg"].forEach(k=>localStorage.removeItem(k)); }catch(e){}
+  // On écrit les valeurs d'origine au lieu d'effacer : une clé absente serait
+  // re-remplie par le compte à la synchro suivante.
+  enregistrerSync("mise_accent","rose");
+  enregistrerSync("mise_bg_light",BG_DEFAULT.light);
+  enregistrerSync("mise_bg_dark",BG_DEFAULT.dark);
   applyAccent("rose");
   refreshBgVars(); renderBgRow();
   toast(t("resetThemeDone"));
@@ -3746,7 +4044,7 @@ function applyLang(){
 function setLang(l){
   const prev=curLang;
   curLang=(l==="en")?"en":"fr";
-  try{ localStorage.setItem("mise_lang",curLang); }catch(e){}
+  enregistrerSync("mise_lang",curLang);
   applyLang();
   // changement effectif de langue → toutes les recettes enregistrées sont traduites automatiquement
   if(prev!==curLang) translateAllRecipes();
@@ -3840,16 +4138,20 @@ function traduitErreur(m){
   if(m.includes("password")) return "Mot de passe : 6 caractères minimum.";
   return "Vérifie ton email et ton mot de passe.";
 }
-async function onSignedIn(session){
+function ouvrirCompte(session){
+  if(currentUserId!==session.user.id) allCache=[];
   currentUserId=session.user.id;
   currentUser=session.user.email;
+  reprendrePrefs(currentUserId);
+}
+async function onSignedIn(session){
+  ouvrirCompte(session);
   try{ localStorage.setItem("mise_seen","1"); }catch(e){}
   if($("acctEmail")) $("acctEmail").textContent=currentUser;
   show("home");
   maybeShowInstall();
   syncPremiumFromCloud();   // premium Stripe rattaché au compte (non bloquant)
-  await loadRecipesFromDB();
-  await fusionnerPrefs();   // après les recettes : voir le commentaire de fusionnerPrefs()
+  await loadRecipesFromDB(synchroniserPrefs());
   if(pendingPhotoId){ const id=pendingPhotoId; pendingPhotoId=null; openPhotoForRecipe(id); }
   else { restoreLastView(); }
 }
@@ -4077,7 +4379,7 @@ $("shareCta").addEventListener("click", async ()=>{
   if(currentUserId){
     await addToHistory(recipe);
     const entry=allCache.find(x=>x._id===recipe._id);
-    if(entry){ entry.saved=true; recipe.saved=true; if(sb&&entry._dbid){ try{ await sb.from("recipes").update({saved:true}).eq("id",entry._dbid); }catch(e){} } }
+    if(entry){ entry.saved=true; recipe.saved=true; marquer(entry, "saved"); }
     renderList(); publicPreview=false; applyPublicMode(false); show("home");
   } else {
     publicPreview=false; applyPublicMode(false);
@@ -4113,16 +4415,21 @@ $("notifBtn").addEventListener("click", async ()=>{
   }catch(e){ s.textContent=t("notifErr"); }
 });
 $("logoutBtn").addEventListener("click", async ()=>{
+  // Dernier envoi avant de fermer la session : après, plus rien ne passe.
+  await Promise.race([
+    Promise.all([viderAttente(), prefsAEnvoyer ? synchroniserPrefs() : null]),
+    new Promise(ok=>setTimeout(ok, 6000)),
+  ]);
   if(sb){ try{ await sb.auth.signOut(); }catch(e){} }
   // Avant de vider allCache : sinon le prochain renderList() recopierait une
-  // liste vide par-dessus le miroir, et la reconnexion repartirait de zéro.
-  cloudFiable=false;
-  /* Les contenus du compte quittent l'appareil avec le compte : sinon la
-     liste de courses du précédent connecté accueillait le suivant, et son
-     horodatage, plus récent, l'aurait poussée dans le compte du suivant.
-     Le miroir des recettes, lui, est rangé sous l'identifiant du compte :
-     il peut rester, et la reconnexion est alors immédiate. */
-  try{ CLES_SYNC.forEach(c=>{ localStorage.removeItem(c); localStorage.removeItem(cleHorodatage(c)); }); }catch(e){}
+  // liste vide par-dessus le miroir.
+  cloudFiable=false; etatChargement="ok"; chargementNo++;
+  clearTimeout(rechargeTimer); clearTimeout(attenteTimer); clearTimeout(pousseeTimer);
+  /* Les contenus du compte quittent l'appareil avec le compte. Ce qui n'a pas
+     pu partir est mis de côté sous son identifiant et repartira à la
+     reconnexion ; les recettes en attente le sont déjà. */
+  rangerPrefs(currentUserId, prefsAEnvoyer);
+  prefsAEnvoyer=false;
   prefsIndisponibles=false;
   currentUser=null; currentUserId=null; allCache=[];
   showAuth();
@@ -4137,7 +4444,7 @@ handlePayReturn();   // retour éventuel de Stripe Checkout (indépendant de la 
   if(sb){ try{ const { data } = await sb.auth.getSession(); session=(data&&data.session)||null; }catch(e){} }
   if(pendingShareId){
     const id=pendingShareId; pendingShareId=null;
-    if(session){ currentUserId=session.user.id; currentUser=session.user.email; if($("acctEmail")) $("acctEmail").textContent=currentUser; loadRecipesFromDB(); }
+    if(session){ ouvrirCompte(session); if($("acctEmail")) $("acctEmail").textContent=currentUser; loadRecipesFromDB(synchroniserPrefs()); }
     const ok=await openSharedRecipe(id);
     if(ok) return;                       // on reste sur l'aperçu public
   }

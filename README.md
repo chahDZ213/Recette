@@ -58,7 +58,8 @@ Frontend : affichage recette → Supabase (historique + sauvegarde)
 | Statut premium | table `premium_users`, source de vérité unique ; `mise_premium` n'est qu'un cache d'affichage, revérifié côté serveur à chaque appel payant | oui |
 | Partages | table `shares` | oui |
 | Liste de courses, « ma liste », menu de la semaine | table `mise_prefs`, **plus** le `localStorage` | oui |
-| Thème, couleur d'accent, fond, langue, dernière vue | `localStorage` | **non**, volontairement |
+| Thème, couleur d'accent, fonds, langue | table `mise_prefs`, **plus** le `localStorage` | oui |
+| Dernière vue, bannière d'installation fermée | `localStorage` | non (états sans valeur) |
 
 Le miroir des recettes (`mise_recipes_<identifiant du compte>`) est une copie de
 la dernière réponse du serveur. Il existe pour une raison précise : sans lui,
@@ -85,11 +86,19 @@ appareils gardent leur apport. La fusion a lieu à la connexion ; ensuite une
 modification part vers le compte après 1,5 s de calme, pour que cocher dix
 articles d'affilée ne fasse qu'un seul envoi.
 
-Ce qui ne suit **pas** le compte ne le suit pas par choix : un téléphone en
-sombre et un ordinateur en clair est un réglage, pas une anomalie à réparer. La
-langue reste locale pour la même raison et une de plus — la synchroniser
-déclencherait une retraduction, donc une dépense d'API, de toute la
-bibliothèque au premier lancement sur le nouvel appareil.
+**Le compte fait foi, et une écriture n'est acquise que confirmée.** Toute
+modification de recette passe par `marquer()` : elle est notée dans une file
+d'envoi (`mise_attente_<identifiant du compte>`), et n'en sort que lorsque
+Supabase a confirmé. `supabase-js` *rend* ses erreurs au lieu de les lever : ne
+jamais appeler `sb.from("recipes")` en écriture ailleurs que dans `envoyer()`.
+Un échec est annoncé, puis retenté tout seul (délai croissant, retour du
+réseau, retour dans l'app).
+
+Pour `mise_prefs`, une seule opération, `synchroniserPrefs()` : lire, fusionner,
+écrire. On n'écrit jamais sans avoir lu, et afficher un écran n'horodate rien.
+
+La bibliothèque est lue par petits lots (les photos personnelles sont dans les
+recettes) ; si la lecture échoue, l'écran le dit au lieu de paraître vide.
 
 Conséquence pratique : **plus rien ne se perd en changeant de téléphone**. Il
 suffit de se reconnecter avec la même adresse e-mail.
@@ -191,8 +200,7 @@ Les contributions sont les bienvenues !
 - **Vidéos sans sous-titres** : rien à extraire automatiquement — le mode texte libre prend le relais.
 - **Instagram / TikTok / Facebook** : couverture via Supadata ; les vidéos sans légende ni sous-titres restent difficiles.
 - **Traduction en masse** : ~5–10 s par recette ; avec 50 recettes, compter plusieurs minutes (toast de progression affiché).
-- **Hors ligne, les recettes sont en lecture seule** : le miroir local (voir ci-dessus) les affiche sans réseau, mais une modification faite dans cet état n'est pas renvoyée au serveur et sera recouverte à la prochaine lecture. Les courses et le menu, eux, se rattrapent : ils repartent vers le compte dès que le réseau revient.
-- **La fusion des courses et du menu n'a lieu qu'à la connexion**, pas en continu : deux appareils ouverts en même temps ne se voient pas l'un l'autre avant un rechargement.
+- **Deux appareils ouverts en même temps** : courses, menu et réglages se resynchronisent au retour dans l'app ; les recettes ajoutées ailleurs n'apparaissent qu'au rechargement.
 - **Tant que `supabase/0001_mise_prefs.sql` n'est pas appliqué**, courses et menu restent sur l'appareil : l'application le détecte (code `42P01`), le note une fois en console et continue sans erreur visible.
 
 ---
