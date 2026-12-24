@@ -14,9 +14,7 @@
 --     "mise_week":          { "v": "{…}", "maj": 1763000000000 }
 --   }
 --
--- Volontairement absents : thème, couleur d'accent, fond, langue, dernière vue.
--- Ce sont des réglages d'appareil — un téléphone en sombre et un ordinateur en
--- clair est un choix, pas une anomalie à réparer.
+-- S'y ajoutent les réglages d'affichage : thème, accent, fonds, langue.
 --
 -- À appliquer dans Supabase → SQL Editor du projet mise.
 -- Rejouable sans dommage.
