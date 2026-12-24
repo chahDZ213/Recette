@@ -1248,6 +1248,10 @@ const STR={
   premiumBuyBtn:"✨ Passer premium — 2,99 £/mois", premiumOr:"— ou avec un code d'accès —",
   premiumBuyErr:"Impossible d'ouvrir le paiement. Réessaie.", premiumNeedLogin:"Connecte-toi d'abord pour passer premium.",
   payChecking:"Vérification du paiement…", payThanks:"Paiement confirmé — premium activé ✨",
+  hfAide:"Dis « suivant », « précédent », « démarrer » ou « pause ».",
+  hfPasDeMinuteur:"Pas de minuteur à cette étape.",
+  hfMicroRefuse:"Micro indisponible. Autorise-le dans les réglages du navigateur.",
+  ttsIndispo:"La lecture vocale est indisponible pour le moment.",
   recettesChargement:"Chargement de tes recettes…",
   recettesInjoignables:"Tes recettes n'ont pas pu être chargées. Elles sont toujours dans ton compte : nouvel essai automatique.",
   envoiEnAttente:"Pas encore enregistré dans ton compte. Nouvel essai automatique dès que possible.",
@@ -1393,6 +1397,10 @@ const STR={
   premiumBuyBtn:"✨ Go premium — £2.99/month", premiumOr:"— or with an access code —",
   premiumBuyErr:"Couldn't open the payment page. Please try again.", premiumNeedLogin:"Log in first to go premium.",
   payChecking:"Checking your payment…", payThanks:"Payment confirmed — premium unlocked ✨",
+  hfAide:"Say “next”, “back”, “start” or “pause”.",
+  hfPasDeMinuteur:"No timer on this step.",
+  hfMicroRefuse:"Microphone unavailable. Allow it in your browser settings.",
+  ttsIndispo:"Voice reading is unavailable right now.",
   recettesChargement:"Loading your recipes…",
   recettesInjoignables:"Your recipes couldn't be loaded. They are still in your account: retrying automatically.",
   envoiEnAttente:"Not saved to your account yet. Retrying automatically as soon as possible.",
@@ -3411,31 +3419,77 @@ $("cook").addEventListener("click",(e)=>{
   }, {passive:true});
 })();
 
-// ---- commande vocale mains libres ("suivant" / "précédent") ----
+// ---- commande vocale mains libres (étapes et minuteur) ----
+/* On agit sur les résultats PROVISOIRES : attendre le résultat définitif, c'est
+   attendre que le moteur constate un silence, soit une à deux secondes après le
+   mot. En contrepartie le même mot revient plusieurs fois (provisoire, corrigé,
+   définitif) : on retient, par résultat, combien de commandes sont déjà faites. */
 const HF_SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let handsFree=false, hfRec=null, hfLast=0;
-function hfTrigger(fn){ const now=Date.now(); if(now-hfLast<1200) return; hfLast=now; fn(); }
+const HF_ANDROID = /android/i.test(navigator.userAgent);
+const HF_MOTS=[   // comparés sans accents (norm)
+  ["prev",  /^(precedente?|retour|arriere|back|previous)$/],
+  ["next",  /^(suivante?|next|nexte|prochaine?|forward)$/],
+  ["start", /^(demarrer?|demarrez|play|start|lancer?|lancez|relancer?|commencer?|reprendre|reprends|resume)$/],
+  ["pause", /^(pause|stop|arreter?|arretez)$/],
+];
+let handsFree=false, hfRec=null, hfDernier={cmd:null,ts:0}, hfVus=[];
+function hfCommandes(txt){
+  const mots=norm(txt).split(/[^a-z]+/).filter(Boolean);
+  if(mots.length===1 && mots[0]==="apres") return ["next"];   // « et après on… » n'est pas une commande
+  // Le micro entend aussi le haut-parleur : un mot de l'étape en cours de lecture n'est pas un ordre.
+  const lus=ttsEnLecture() ? new Set(norm(ttsTexte).split(/[^a-z]+/)) : null;
+  const out=[];
+  mots.forEach(m=>{ const c=HF_MOTS.find(([,re])=>re.test(m)); if(c && !(lus && lus.has(m))) out.push(c[0]); });
+  return out;
+}
+function hfExecuter(cmd){
+  hfDernier={cmd,ts:Date.now()};
+  if(cmd==="next") goNext();
+  else if(cmd==="prev") goPrev();
+  else if(!timerState) toast(t("hfPasDeMinuteur"));
+  else if(cmd==="start") timerStart();
+  else timerPause();
+}
+function hfResultat(e){
+  for(let i=e.resultIndex;i<e.results.length;i++){
+    const txt=e.results[i][0].transcript||"", cmds=hfCommandes(txt);
+    if(!hfVus[i]){
+      hfVus[i]={ faits:0, txt:"" };
+      // Android rend parfois la même phrase sous un nouveau numéro, complétée.
+      const avant=hfVus[i-1];
+      if(HF_ANDROID && avant && avant.txt && Date.now()-hfDernier.ts<2500 && norm(txt).trim().startsWith(avant.txt)) hfVus[i].faits=avant.faits;
+    }
+    const vu=hfVus[i]; vu.txt=norm(txt).trim();
+    while(vu.faits<cmds.length){
+      const cmd=cmds[vu.faits++];
+      if(!handsFree) return;                                  // la recette vient de se terminer
+      if(cmd===hfDernier.cmd && Date.now()-hfDernier.ts<500 && cmds.length===1) continue;   // écho
+      hfExecuter(cmd);
+    }
+  }
+}
 function startHandsFree(){
   if(!HF_SR) return;
   try{
-    hfRec=new HF_SR(); hfRec.lang=(curLang==="en")?"en-US":"fr-FR"; hfRec.continuous=true; hfRec.interimResults=false;
-    hfRec.onresult=(e)=>{
-      for(let i=e.resultIndex;i<e.results.length;i++){
-        const txt=(e.results[i][0].transcript||"").toLowerCase();
-        if(/\b(pr[ée]c[ée]dent|retour|arri[èe]re|back|previous)\b/.test(txt)){ hfTrigger(goPrev); return; }
-        if(/\b(suivant|suivante|next|prochaine?|apr[èe]s|forward)\b/.test(txt)){ hfTrigger(goNext); return; }
-      }
+    const rec=hfRec=new HF_SR(); rec.lang=(curLang==="en")?"en-US":"fr-FR"; rec.continuous=true; rec.interimResults=true;
+    rec.onstart=()=>{ hfVus=[]; };
+    rec.onresult=(e)=>{ if(rec===hfRec) hfResultat(e); };
+    // relancer aussitôt si toujours actif ; le navigateur refuse parfois un redémarrage trop immédiat
+    const relancer=()=>{ if(!handsFree || rec!==hfRec) return; try{ rec.start(); }catch(e){ setTimeout(relancer,150); } };
+    rec.onend=relancer;
+    rec.onerror=(e)=>{
+      if(rec!==hfRec || !/^(not-allowed|service-not-allowed|audio-capture)$/.test(e.error)) return;
+      stopHandsFree(); $("handsFreeBtn").classList.remove("on"); toast(t("hfMicroRefuse"));
     };
-    hfRec.onend=()=>{ if(handsFree){ try{ hfRec.start(); }catch(e){} } };   // relancer si toujours actif
-    hfRec.onerror=()=>{};
-    hfRec.start();
+    rec.start();
   }catch(e){}
 }
-function stopHandsFree(){ handsFree=false; if(hfRec){ try{ hfRec.onend=null; hfRec.stop(); }catch(e){} hfRec=null; } }
+function stopHandsFree(){ handsFree=false; const rec=hfRec; hfRec=null; if(rec){ try{ rec.abort(); }catch(e){} } }
 $("handsFreeBtn").addEventListener("click", ()=>{
   handsFree=!handsFree;
   $("handsFreeBtn").classList.toggle("on", handsFree);
-  if(handsFree) startHandsFree(); else stopHandsFree();
+  alarmCtx();                       // l'alarme d'un minuteur lancé à la voix a besoin d'un geste préalable
+  if(handsFree){ startHandsFree(); toast(t("hfAide")); } else stopHandsFree();
 });
 if(!HF_SR){ const b=$("handsFreeBtn"); if(b) b.style.display="none"; }
 // ---- écran allumé (wake lock) + lecture vocale ----
@@ -3445,54 +3499,131 @@ async function acquireWakeLock(){
 }
 function releaseWakeLock(){ try{ if(wakeLock){ wakeLock.release(); wakeLock=null; } }catch(e){} }
 document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible" && !$("cook").classList.contains("hidden")) acquireWakeLock(); });
-// ---- voix premium ElevenLabs (via /api/tts), repli silencieux sur la voix du navigateur ----
-let ttsAvailable=null;      // null = pas encore testé, false = indisponible (clé absente / erreur)
-let ttsAudio=null, ttsSeq=0;
-const ttsCache=new Map();   // texte -> URL d'objet audio (petites étapes, ~24 entrées max)
-async function fetchTtsUrl(text){
-  if(ttsCache.has(text)) return ttsCache.get(text);
-  const r=await fetch("/api/tts",{
-    method:"POST",
-    headers:Object.assign({"content-type":"application/json"}, await authHeader()),
-    body:JSON.stringify({text,lang:curLang}),
-  });
-  if(r.status===501 || r.status===401){ ttsAvailable=false; return null; }   // non configuré ou hors session : voix du navigateur
-  if(!r.ok) throw new Error("tts "+r.status);
-  const u=URL.createObjectURL(await r.blob());
-  if(ttsCache.size>24){ const k=ttsCache.keys().next().value; try{ URL.revokeObjectURL(ttsCache.get(k)); }catch(e){} ttsCache.delete(k); }
-  ttsCache.set(text,u);
-  return u;
+/* ---- lecture des étapes : voix ElevenLabs (via /api/tts), et elle seule ----
+   Pas de repli sur la voix de synthèse du navigateur : une panne passagère y
+   basculait toute la recette. En cas d'échec on réessaie, puis on le dit.
+   Un seul élément audio, débloqué par l'appui sur 🔊 : Safari refuse la lecture
+   d'un élément créé après une attente réseau, donc hors du geste. */
+const ttsAudio=new Audio();
+const SILENCE="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+let ttsSeq=0, ttsTexte="";
+const ttsCache=new Map();   // langue+texte -> promesse d'URL audio (~24 entrées max)
+function ttsEnLecture(){ return !!ttsTexte && !ttsAudio.paused && !ttsAudio.ended; }
+async function demanderTts(text, lang){
+  for(let essai=0;;essai++){
+    let r=null;
+    try{
+      r=await fetch("/api/tts",{
+        method:"POST",
+        headers:Object.assign({"content-type":"application/json"}, await authHeader()),
+        body:JSON.stringify({text,lang}),
+      });
+      if(r.ok) return URL.createObjectURL(await r.blob());
+    }catch(e){ r=null; }
+    const definitif=r && (r.status<500 || r.status===501);   // non connecté, quota, clé absente
+    if(definitif || essai>=1) throw new Error("tts "+(r?r.status:"réseau"));
+    await new Promise(ok=>setTimeout(ok,500));
+  }
 }
-function speakBrowser(text){
-  try{ window.speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.lang=(curLang==="en"?"en-US":"fr-FR"); u.rate=1; window.speechSynthesis.speak(u); }catch(e){}
+function fetchTtsUrl(text){
+  const cle=curLang+"|"+text;
+  let p=ttsCache.get(cle);
+  if(!p){
+    p=demanderTts(text, curLang);
+    ttsCache.set(cle,p);
+    p.catch(()=>ttsCache.delete(cle));      // un échec ne se garde pas
+    if(ttsCache.size>24){ const k=ttsCache.keys().next().value; ttsCache.get(k).then(u=>URL.revokeObjectURL(u)).catch(()=>{}); ttsCache.delete(k); }
+  }
+  return p;
+}
+/* Le texte affiché n'est pas fait pour l'oreille : « (250 g) », « 2 c. à s. »,
+   « 10-12 min »… La voix respire à la ponctuation, donc un point d'abréviation
+   devient une pause au milieu d'une phrase. On écrit ici ce qu'il faut DIRE ;
+   le serveur ajoute les silences, un par ligne. */
+function pourLOreille(texte, lang){
+  const fr=lang!=="en";
+  let x=" "+(texte||"").replace(/[\u00a0\u202f]/g," ").replace(/[*_#]+/g,"")+" ";
+  // listes et retours à la ligne : autant de fins de phrase
+  x=x.replace(/([.!?:;,]?)\s*\n+\s*(?:[-•–]\s*)?/g,(m,p)=>(p||".")+" ").replace(/\s•\s/g,", ");
+  // parenthèses et tirets d'incise : une respiration, pas une rupture
+  x=x.replace(/\s*\(([^()]*)\)/g,", $1,").replace(/\s+[–—-]\s+/g,", ");
+  x=x.replace(/(\d)\s*½/g, fr?"$1 et demi":"$1 and a half").replace(/½/g, fr?"une demi":"half a")
+     .replace(/(\d)\s*¼/g, fr?"$1 et quart":"$1 and a quarter").replace(/¼(\s+de\b)?/g, fr?"un quart de":"a quarter")
+     .replace(/(\d)\s*¾/g, fr?"$1 trois quarts":"$1 and three quarters").replace(/¾(\s+de\b)?/g, fr?"trois quarts de":"three quarters")
+     .replace(/⅓(\s+de\b)?/g, fr?"un tiers de":"a third").replace(/⅔(\s+de\b)?/g, fr?"deux tiers de":"two thirds");
+  // intervalles : « 10-12 min », « 180/200 °C »
+  x=x.replace(/(\d)\s*[-–/]\s*(?=\d)/g, fr?"$1 à ":"$1 to ");
+  // un point d'abréviation suivi d'une majuscule, ou en fin de texte, termine aussi la phrase
+  const abrev=(re,mot)=>{ x=x.replace(re,(m,...a)=>{ const tout=a[a.length-1], pos=a[a.length-2]; return mot+(m.endsWith(".") && /^\s*([A-ZÀÂÉÈÊÎÔÛÇ]|$)/.test(tout.slice(pos+m.length)) ? "." : ""); }); };
+  abrev(/\bc(?:uil+)?\.?\s*[àa]\.?\s*(?:soupe|s)\b\.?/gi, fr?"cuillères à soupe":"tablespoons");
+  abrev(/\bc(?:uil+)?\.?\s*[àa]\.?\s*(?:caf[ée]|c)(?![a-zà-ÿ])\.?/gi, fr?"cuillères à café":"teaspoons");
+  abrev(/\bcà?s\b\.?/gi, fr?"cuillères à soupe":"tablespoons");
+  abrev(/\bcà?c\b\.?/gi, fr?"cuillères à café":"teaspoons");
+  abrev(/\btbsps?\b\.?/gi, fr?"cuillères à soupe":"tablespoons");
+  abrev(/\btsps?\b\.?/gi, fr?"cuillères à café":"teaspoons");
+  x=x.replace(/\bth(?:ermostat)?\.?\s*(?=\d)/gi, "thermostat ");
+  const unites=[["kg","kilos","kilos"],["mg","milligrammes","milligrams"],["gr?","grammes","grams"],["ml","millilitres","milliliters"],["cl","centilitres","centiliters"],
+    ["dl","décilitres","deciliters"],["l","litres","liters"],["cm","centimètres","centimeters"],["mm","millimètres","millimeters"],
+    ["min|mn","minutes","minutes"],["sec|s","secondes","seconds"]];
+  unites.forEach(([u,f,e])=>abrev(new RegExp("(?<=\\d)\\s*(?:"+u+")(?![a-zà-ÿ0-9'’])\\.?","gi"), " "+(fr?f:e)));
+  x=x.replace(/(\d)\s*h\s*(\d{1,2})(?!\d)(\s*minutes)?/gi, fr?"$1 heures $2":"$1 hours $2").replace(/(\d)\s*h\b/gi, fr?"$1 heures":"$1 hours");
+  x=x.replace(/\s*°\s*F\b/g, fr?" degrés Fahrenheit":" degrees Fahrenheit").replace(/\s*°\s*C?(?![a-zà-ÿ])/g, fr?" degrés":" degrees").replace(/(\d)\s*%/g, fr?"$1 pour cent":"$1 percent");
+  x=x.replace(/(^|[^\d])1 (\S+?)s\b(?=( à (?:soupe|café))?)/g,(m,a,mot)=>/^(cuillère|gramme|kilo|litre|minute|seconde|heure|centimètre|tablespoon|teaspoon|gram|liter|minute|second|hour|centimeter)$/.test(mot)?a+(fr&&/^(cuillère|minute|seconde|heure)$/.test(mot)?"une ":"1 ")+mot:m);
+  if(fr) x=x.replace(/(\S+) et (demi|quart) (cuillère)s? (à (?:soupe|café))/g,(m,n,q,c,a)=>(n==="1"?"une "+c:n+" "+c+"s")+" "+a+" et "+(q==="demi"?"demie":q))
+             .replace(/une demi cuillères?/g,"une demi-cuillère");
+  if(fr) x=x.replace(/([^,;:.!?\s])\s+(puis)\s/g,"$1, $2 ");
+  // ponctuation en double laissée par les remplacements
+  x=x.replace(/\s+([,.;:!?])/g,"$1").replace(/,+\s*(?=[,.;:!?])/g,"").replace(/([.;:!?])\s*,/g,"$1").replace(/\.{2,}|…/g,".").replace(/,(?=[^\s\d])/g,", ").replace(/\s+/g," ").replace(/^[\s,.;-]+/,"").trim();
+  return x;
+}
+/* « la farine (250 g) » se dit « la farine, 250 grammes, ». Si l'étape annonce
+   déjà la quantité juste avant (« 250 g de farine »), on ne la répète pas. */
+function etapeAvecQuantitesDites(texte){
+  let out="", prev=0;
+  stepQtyInserts(texte).forEach(({pos,qty})=>{
+    const nombre=(qty.match(/^\S+/)||[""])[0], avant=texte.slice(Math.max(0,pos-45),pos).split(/[.;,!?]\s/).pop();
+    out+=texte.slice(prev,pos); prev=pos;
+    if(!avant.split(/[^\d½¼¾⅓⅔,.]+/).includes(nombre)) out+=" ("+qty+(/\s/.test(qty)?"":(curLang==="en"?" in total":" au total"))+")";
+  });
+  return out+texte.slice(prev);
+}
+// Une ligne par phrase : c'est là que la voix marque un vrai temps.
+function texteEtape(i){
+  const s=recipe && recipe.steps && recipe.steps[i]; if(!s) return "";
+  const corps=pourLOreille(etapeAvecQuantitesDites(s.content||""), curLang).replace(/([.!?])\s+(?=[A-ZÀÂÉÈÊÎÔÛÇ0-9])/g,"$1\n");
+  let titre=pourLOreille(s.title||"", curLang); if(titre && !/[.!?]$/.test(titre)) titre+=".";
+  return [titre,corps].filter(Boolean).join("\n\n");
 }
 async function speakStep(){
-  if(!voiceOn || !recipe || !recipe.steps) return;
-  const s=recipe.steps[cookStep]; if(!s) return;
-  const text=(s.title?s.title+". ":"")+stepTextWithQty(s.content||"");
-  const seq=++ttsSeq;
   stopSpeak();
-  if(ttsAvailable!==false){
-    try{
-      const u=await fetchTtsUrl(text);
-      if(seq!==ttsSeq || !voiceOn) return;   // l'étape a changé ou la voix a été coupée pendant le chargement
-      if(u){ ttsAvailable=true; ttsAudio=new Audio(u); ttsAudio.play().catch(()=>{ speakBrowser(text); }); return; }
-    }catch(e){ ttsAvailable=false; }
-    if(seq!==ttsSeq || !voiceOn) return;
+  if(!voiceOn) return;
+  const text=texteEtape(cookStep); if(!text) return;
+  const seq=++ttsSeq;
+  try{
+    const u=await fetchTtsUrl(text);
+    if(seq!==ttsSeq || !voiceOn) return;   // l'étape a changé ou la voix a été coupée pendant le chargement
+    ttsAudio.src=u; ttsTexte=text;
+    await ttsAudio.play();
+  }catch(e){
+    if(seq!==ttsSeq || !voiceOn || (e && e.name==="AbortError")) return;
+    console.warn("Lecture vocale:", e);
+    toast(t("ttsIndispo"));
+    return;
   }
-  speakBrowser(text);
+  // l'étape d'après est préparée d'avance : « suivant » enchaîne sans attente
+  const apres=texteEtape(cookStep+1);
+  if(seq===ttsSeq && voiceOn && apres) fetchTtsUrl(apres).catch(()=>{});
 }
-function stopSpeak(){
-  try{ window.speechSynthesis.cancel(); }catch(e){}
-  if(ttsAudio){ try{ ttsAudio.pause(); }catch(e){} ttsAudio=null; }
-}
+function stopSpeak(){ ttsSeq++; ttsTexte=""; try{ ttsAudio.pause(); }catch(e){} }
 function endCookExtras(){ releaseWakeLock(); stopSpeak(); voiceOn=false; { const b=$("voiceBtn"); if(b) b.classList.remove("on"); } stopHandsFree(); { const h=$("handsFreeBtn"); if(h) h.classList.remove("on"); } }
 $("voiceBtn").addEventListener("click", ()=>{
   voiceOn=!voiceOn;
   $("voiceBtn").classList.toggle("on", voiceOn);
-  if(voiceOn) speakStep(); else stopSpeak();
+  if(voiceOn){
+    try{ ttsAudio.src=SILENCE; ttsAudio.play().catch(()=>{}); }catch(e){}   // dans le geste : débloque l'élément
+    speakStep();
+  } else stopSpeak();
 });
-if(!("speechSynthesis" in window)){ const b=$("voiceBtn"); if(b) b.style.display="none"; }
 
 function fmtDur(sec){
   sec=Math.round(sec||0);
@@ -3590,13 +3721,6 @@ function stepHtmlWithQty(text){
   });
   return html+esc(text.slice(prev));
 }
-function stepTextWithQty(text){
-  const ins=stepQtyInserts(text);
-  if(!ins.length) return text||"";
-  let out="", prev=0;
-  ins.forEach(({pos,qty})=>{ out+=text.slice(prev,pos)+" ("+qty+")"; prev=pos; });
-  return out+text.slice(prev);
-}
 function renderCook(){
   stopTimer();
   const steps=recipe.steps, total=steps.length, s=steps[cookStep];
@@ -3633,28 +3757,54 @@ function renderTimer(slot){
     </div>
     <button id="timerBtn" class="press" style="font-size:13px;font-weight:600;padding:8px 15px;border-radius:9px;border:${t.done?"1.5px solid rgba(251,248,243,.25)":"none"};background:${t.done?"transparent":ACCENT};color:#fff">${t.done?window.t("timerRestart"):(t.running?window.t("timerPause"):(t.left===t.total?window.t("timerStart"):window.t("timerResume")))}</button>
   </div>`;
-  $("timerBtn").addEventListener("click", async ()=>{
-    if(t.done){ if(t.pushId){ cancelTimerPush(t.pushId); t.pushId=null; } t.done=false; t.left=t.total; t.running=false; renderTimer(slot); return; }
-    t.running=!t.running;
-    if(t.running){ tick(slot); t.pushId=await scheduleTimerPush(t.left); }
-    else { clearTimeout(t.handle); if(t.pushId){ cancelTimerPush(t.pushId); t.pushId=null; } }
-    renderTimer(slot);
+  $("timerBtn").addEventListener("click", ()=>{
+    if(t.done){ t.done=false; t.left=t.total; renderTimer(slot); return; }
+    if(t.running) timerPause(); else timerStart();
   });
 }
+/* L'affichage change tout de suite ; la notification se programme derrière. */
+function timerStart(){
+  const t=timerState, slot=$("timerSlot"); if(!t || !slot || t.running) return;
+  if(t.done){ t.done=false; t.left=t.total; }
+  t.running=true; t.fin=Date.now()+t.left*1000;
+  const depart=t.fin;
+  renderTimer(slot); tick(slot);
+  scheduleTimerPush(t.left).then(id=>{
+    if(!id) return;
+    // mis en pause ou quitté pendant la programmation : cette alerte n'a plus lieu d'être
+    if(timerState===t && t.running && t.fin===depart) t.pushId=id; else cancelTimerPush(id);
+  });
+}
+function timerPause(){
+  const t=timerState, slot=$("timerSlot"); if(!t || !slot || !t.running) return;
+  t.left=Math.max(1, Math.ceil((t.fin-Date.now())/1000));
+  t.running=false; clearTimeout(t.handle);
+  if(t.pushId){ cancelTimerPush(t.pushId); t.pushId=null; }
+  renderTimer(slot);
+}
+// Calé sur l'heure de fin : compter les secondes prenait du retard dès que le téléphone endormait la page.
 function tick(slot){
   const t=timerState;
   t.handle=setTimeout(()=>{
     if(!t.running) return;
-    t.left--;
-    if(t.left<=0){ t.left=0; t.running=false; t.done=true; if(t.pushId){ cancelTimerPush(t.pushId); t.pushId=null; } alarm(); renderTimer(slot); }
+    t.left=Math.max(0, Math.ceil((t.fin-Date.now())/1000));
+    if(t.left<=0){ t.running=false; t.done=true; if(t.pushId){ cancelTimerPush(t.pushId); t.pushId=null; } alarm(); renderTimer(slot); }
     else { renderTimer(slot); tick(slot); }
-  },1000);
+  }, Math.max(50, (t.fin-Date.now())%1000||1000));
 }
 function stopTimer(){ if(timerState){ if(timerState.handle) clearTimeout(timerState.handle); if(timerState.pushId) cancelTimerPush(timerState.pushId); } timerState=null; }
+let _alarmCtx=null;
+function alarmCtx(){
+  try{
+    if(!_alarmCtx) _alarmCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(_alarmCtx.state!=="running") _alarmCtx.resume().catch(()=>{});
+  }catch(e){}
+  return _alarmCtx;
+}
 function alarm(){
   try{ navigator.vibrate && navigator.vibrate([200,100,200]); }catch(e){}
   try{
-    const ctx=new (window.AudioContext||window.webkitAudioContext)();
+    const ctx=alarmCtx();
     const o=ctx.createOscillator(), g=ctx.createGain();
     o.connect(g); g.connect(ctx.destination); o.type="sine"; o.frequency.value=880;
     g.gain.setValueAtTime(.0001,ctx.currentTime);

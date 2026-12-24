@@ -47,7 +47,7 @@ Claude (claude-sonnet-4-6) → JSON structuré {title, baseServings, ingredients
    ▼                             ▼
 Frontend : affichage recette → Supabase (historique + recettes sauvées, par utilisateur)
    │
-   └─ Mode cuisson : minuteurs, voix (SpeechSynthesis), mains-libres (SpeechRecognition),
+   └─ Mode cuisson : minuteurs, voix (ElevenLabs via /api/tts), mains-libres (SpeechRecognition),
       push différés (QStash → /api/send-push → web-push)
 ```
 

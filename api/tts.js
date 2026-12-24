@@ -1,7 +1,7 @@
 // api/tts.js — Fonction serverless Vercel (Node)
 // Lecture vocale premium du mode cuisson via ElevenLabs.
 // Reçoit { text, lang }, renvoie l'audio MP3. Sans clé configurée -> 501,
-// et l'appli retombe silencieusement sur la voix du navigateur.
+// et l'appli prévient que la lecture est indisponible (jamais de voix robot).
 //
 // Variables d'environnement Vercel :
 //   ELEVENLABS_API_KEY   (obligatoire pour activer la voix premium)
@@ -39,6 +39,19 @@ async function supabaseUserId(req) {
   } catch { return null; }
 }
 
+/* Le client envoie une phrase par ligne, et une ligne vide après le titre. Les
+   modèles v2 comprennent <break> ; eleven_v3 non, il gère la ponctuation seul.
+   Au-delà de quelques balises la voix devient instable : les étapes longues
+   gardent la pause du titre et laissent les points faire le reste. */
+function avecPauses(texte) {
+  const propre = texte.replace(/[<>]/g, " ");
+  if (MODEL.includes("v3")) return propre;
+  const phrases = (propre.match(/[^\n]\n(?!\n)/g) || []).length;
+  return propre
+    .replace(/\n{2,}/g, ' <break time="0.8s" /> ')
+    .replace(/\n/g, phrases <= 5 ? ' <break time="0.45s" /> ' : " ");
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée" });
   // même protection d'origine que /api/extract
@@ -55,15 +68,17 @@ export default async function handler(req, res) {
   if (rateLimited(userId)) return res.status(429).json({ error: "Trop de lectures d'affilée. Réessaie plus tard." });
   try {
     const body = req.body || {};
-    const text = (typeof body.text === "string" ? body.text : "").trim().slice(0, 900);
+    const text = (typeof body.text === "string" ? body.text : "").trim().slice(0, 1500);
     if (text.length < 2) return res.status(400).json({ error: "Texte manquant" });
     const lang = body.lang === "en" ? "en" : "fr";
     const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${VOICE}?output_format=mp3_44100_64`, {
       method: "POST",
       headers: { "xi-api-key": KEY, "content-type": "application/json" },
       body: JSON.stringify({
-        text,
+        text: avecPauses(text),
         model_id: MODEL,
+        // posée et régulière : on suit une recette les mains occupées
+        voice_settings: { stability: 0.55, similarity_boost: 0.8, style: 0, use_speaker_boost: true, speed: 0.95 },
         // le modèle multilingue détecte la langue ; language_code aide les modèles flash/turbo
         ...(MODEL.includes("flash") || MODEL.includes("turbo") ? { language_code: lang } : {}),
       }),

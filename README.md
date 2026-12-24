@@ -13,7 +13,7 @@
 | 🔗 **Extraction universelle** | Colle un lien YouTube, Instagram, TikTok, un lien Marmiton, une photo ou du texte brut — l'IA s'occupe du reste |
 | ⚖️ **Portions ajustables** | Toutes les quantités se recalculent automatiquement (fractions ½ ¼ ¾ incluses) |
 | 🍽️ **Mode « Sans balance »** | Conversions automatiques en cuillères/verres, activable d'un bouton |
-| 👐 **Mode cuisson mains-libres** | Étapes plein écran, minuteurs intégrés, navigation vocale (*« suivant »*), lecture des étapes à voix haute, wake lock |
+| 👐 **Mode cuisson mains-libres** | Étapes plein écran, minuteurs intégrés, commandes vocales (*« suivant »*, *« précédent »*, *« démarrer »*, *« pause »*), lecture des étapes à voix haute, wake lock |
 | 🔔 **Notifications push différées** | Alerte de fin de minuteur même application fermée (via QStash) |
 | 📦 **Historique & collections** | Recettes sauvegardées par compte utilisateur (Supabase), favoris, listes de courses par catégorie et menu de la semaine |
 | 🌍 **Bilingue FR / EN** | Interface et traduction des recettes à la volée |
