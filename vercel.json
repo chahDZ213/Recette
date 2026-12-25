@@ -1,6 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "git": { "deploymentEnabled": { "claude/friendly-lamport-oq3s1b": false } },
   "rewrites": [
     { "source": "/essai", "destination": "/index.html" },
     { "source": "/essai/", "destination": "/index.html" }
