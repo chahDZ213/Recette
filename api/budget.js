@@ -25,7 +25,7 @@ const BASE_URL = process.env.PUBLIC_BASE_URL;
 const VAPID_PUBLIC = process.env.VAPID_PUBLIC_KEY;
 const VAPID_PRIVATE = process.env.VAPID_PRIVATE_KEY;
 if (VAPID_PUBLIC && VAPID_PRIVATE) {
-  webpush.setVapidDetails("mailto:contact@mise.app", VAPID_PUBLIC, VAPID_PRIVATE);
+  webpush.setVapidDetails("mailto:contact@montappli.com", VAPID_PUBLIC, VAPID_PRIVATE);
 }
 
 const MAX_ITEMS = 400;

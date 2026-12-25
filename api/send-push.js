@@ -7,7 +7,7 @@ const VAPID_PRIVATE = process.env.VAPID_PRIVATE_KEY;
 const SEND_SECRET = process.env.SEND_SECRET;
 
 if (VAPID_PUBLIC && VAPID_PRIVATE) {
-  webpush.setVapidDetails("mailto:contact@mise.app", VAPID_PUBLIC, VAPID_PRIVATE);
+  webpush.setVapidDetails("mailto:contact@montappli.com", VAPID_PUBLIC, VAPID_PRIVATE);
 }
 
 export default async function handler(req, res) {
