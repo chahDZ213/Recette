@@ -202,6 +202,7 @@ Les contributions sont les bienvenues !
 - **Instagram / TikTok / Facebook** : couverture via Supadata ; les vidéos sans légende ni sous-titres restent difficiles.
 - **Traduction en masse** : ~5–10 s par recette ; avec 50 recettes, compter plusieurs minutes (toast de progression affiché).
 - **Deux appareils ouverts en même temps** : courses, menu et réglages se resynchronisent au retour dans l'app ; les recettes ajoutées ailleurs n'apparaissent qu'au rechargement.
+- **`guide/`** : captures du guide d'installation iPhone, nettoyées (ni contacts ni applications). Les zones entourées sont données en pixels dans `scenesDuCas()` : changer une image oblige à revoir sa zone.
 - **Page `/essai`** (liens TikTok, Instagram, YouTube) : même `index.html`, servi par un `rewrite` de `vercel.json`. Recette d'exemple intégrée, puis un import offert par appareil. La limite est tenue côté serveur par `supabase/0002_mise_essais.sql`, **à appliquer avant la mise en ligne** : sans elle, l'import offert est refusé (l'exemple marche quand même). Plafonds réglables dans Vercel : `MISE_ESSAIS_IP` (5 par adresse et par 24 h) et `MISE_ESSAIS_JOUR` (150 par 24 h, tous visiteurs confondus).
 - **Tant que `supabase/0001_mise_prefs.sql` n'est pas appliqué**, courses et menu restent sur l'appareil : l'application le détecte (code `42P01`), le note une fois en console et continue sans erreur visible.
 

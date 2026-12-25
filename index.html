@@ -328,6 +328,8 @@
   .fl-ecran{ position:fixed; z-index:96; width:50px; height:58px; pointer-events:none; }
   .fl-ecran.bas-centre{ left:calc(50% - 25px); bottom:calc(8px + env(safe-area-inset-bottom)); }
   .fl-ecran.bas-droite{ right:14px; bottom:calc(8px + env(safe-area-inset-bottom)); }
+  .fl-ecran.bas-page{ left:calc(26% - 25px); bottom:calc(8px + env(safe-area-inset-bottom)); }
+  .fl-ecran.haut-gauche{ left:0; top:calc(8px + env(safe-area-inset-top)); }
   .fl-ecran.haut-droite{ right:10px; top:calc(8px + env(safe-area-inset-top)); }
   .plein{ position:fixed; inset:0; background:var(--paper); color:var(--ink); overflow-y:auto; display:flex; justify-content:center; }
   .plein > div{ width:100%; max-width:420px; margin:auto 0; padding:calc(18px + env(safe-area-inset-top)) 20px calc(18px + env(safe-area-inset-bottom)); }
@@ -341,7 +343,8 @@
   .ig-cas button{ flex:1; min-height:44px; font-size:13px; font-weight:600; padding:8px; border-radius:12px; border:1.5px solid var(--line); background:transparent; color:var(--ink); display:flex; align-items:center; justify-content:center; gap:7px; }
   .ig-cas button[aria-pressed=true]{ border-color:var(--accent); background:var(--cream); }
   .ig-cas svg, .ig-etape svg{ width:18px; height:18px; vertical-align:-4px; }
-  .ig-demo{ position:relative; height:176px; border-radius:22px; border:5px solid var(--panel); background:var(--cream); overflow:hidden; margin:0 auto 8px; max-width:290px; font-size:11px; }
+  .plein > .ig-corps{ align-self:flex-start; min-height:100%; margin:0 auto; display:flex; flex-direction:column; }
+  .ig-demo{ position:relative; width:100%; flex:1 0 210px; max-height:380px; border-radius:22px; border:5px solid var(--panel); background:var(--cream); overflow:hidden; margin:0 auto 12px; max-width:330px; font-size:11px; }
   [data-theme="dark"] .ig-demo{ border-color:var(--muted); }
   .ig-page{ position:absolute; inset:0; padding:16px 18px; }
   .ig-page i{ display:block; height:9px; border-radius:5px; background:var(--line); margin-bottom:8px; }
@@ -364,8 +367,24 @@
   [data-theme="dark"] .ig-ajouter{ color:var(--accent); }
   .ig-etape{ width:100%; min-height:44px; display:flex; align-items:center; gap:11px; text-align:left; padding:8px 10px; border-radius:12px; border:1.5px solid transparent; background:transparent; color:var(--ink); font-size:15px; line-height:1.35; }
   .ig-etape b.n{ flex:none; width:25px; height:25px; border-radius:50%; background:var(--line); display:flex; align-items:center; justify-content:center; font-size:13px; }
-  .ig-etape[aria-current=step]{ background:var(--surface); border-color:var(--accent); } .ig-etape[aria-current=step] b.n{ background:var(--accent2); color:#fff; }
-  @media (prefers-reduced-motion:reduce){ .fleche, .cible::after{ animation:none; } .cible::after{ opacity:.25; } .press{ transition:none; } }
+  /* captures : l'écran entier, puis un zoom sur le bouton à toucher */
+  .ig-demo.photo{ background:#1c1714; }
+  .ig-ecran{ position:absolute; left:0; top:0; width:921px; transform-origin:0 0; transform:var(--b); }
+  .ig-ecran img{ width:100%; display:block; }
+  @keyframes ig-zoom{ from{ transform:var(--a);} to{ transform:var(--b);} }
+  @keyframes ig-paraitre{ from{ opacity:0;} to{ opacity:1;} }
+  .ig-rond{ position:absolute; border:7px solid #DD7397; box-shadow:0 0 0 4px rgba(0,0,0,.35); }
+  .ig-rond::after{ content:""; position:absolute; left:calc(50% - 45px); top:calc(50% - 45px); width:90px; height:90px; border-radius:50%; background:#DD7397; opacity:0; animation:ig-appui 1.2s ease-out 1.2s infinite; }
+  .ig-ecran .fleche{ position:absolute; width:92px; height:106px; color:#DD7397; --saut:20px; }
+  .ig-ecran{ animation:ig-zoom .8s cubic-bezier(.4,0,.2,1) .55s backwards; }
+  .ig-calque{ animation:ig-paraitre .3s ease-out 1.15s backwards; }
+  .ig-legende{ min-height:52px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:18px; line-height:1.4; }
+  .ig-legende svg{ width:20px; height:20px; vertical-align:-4px; }
+  .ig-puces{ display:flex; justify-content:center; gap:6px; }
+  .ig-puces button{ width:44px; height:44px; border:none; background:none; padding:0; display:flex; align-items:center; justify-content:center; color:var(--ink); }
+  .ig-puces b{ width:28px; height:28px; border-radius:50%; background:var(--line); display:flex; align-items:center; justify-content:center; font-size:14px; }
+  .ig-puces [aria-current=step] b{ background:var(--accent2); color:#fff; }
+  @media (prefers-reduced-motion:reduce){ .fleche, .cible::after, .ig-rond::after, .ig-ecran, .ig-calque{ animation:none; } .cible::after, .ig-rond::after{ opacity:.25; } .press{ transition:none; } }
   @media (prefers-reduced-motion:reduce){ .rise{animation:none;} .ing-qty{transition:none;} }
 </style>
 <!-- supabase-js servi depuis notre propre domaine, version figée.
@@ -1318,11 +1337,12 @@ const STR={
   nav2:"Choisis <b>« Ouvrir dans le navigateur »</b>", nav2ios:"Choisis <b>« Ouvrir dans Safari »</b> ou <b>« dans le navigateur »</b>",
   navCopie:"Copier le lien", navCopieOk:"Lien copié ✅ Colle-le dans ", navSinon:"Pas de bouton ⋯ ? Copie le lien et colle-le dans ", navChrome:"Ouvrir dans Chrome", navIci:"Continuer ici quand même",
   igTitre:"Mets mise. sur ton écran d'accueil", igCasP:"Je vois", igFermer:"Fermer",
-  igP:"Appuie sur <b>Partager</b>", igPP:"Appuie sur <b>⋯</b>, puis sur <b>Partager</b>", igE:"Choisis <b>« Sur l'écran d'accueil »</b>", igA:"Appuie sur <b>Ajouter</b>",
-  igNote:"Tu ne le vois pas ? Fais défiler la liste, ou touche « En voir plus ». Ensuite, ouvre mise. et connecte-toi avec le même e-mail : tes recettes t'attendent.",
+  igP:"Appuie sur <b>Partager</b>", igE:"Choisis <b>« Sur l'écran d'accueil »</b>", igA:"Appuie sur <b>Ajouter</b>",
+  igNote:"Ensuite, connecte-toi avec le même e‑mail.",
+  igPlus:"Appuie sur <b>En voir plus</b>, ou fais défiler", igPage:"En bas, appuie sur les <b>trois traits</b>, à gauche de l'adresse", igPts:"En bas à droite, appuie sur <b>⋯</b>", igTraits:"les trois traits", igEtape:"Étape",
   igM:"Ouvre le menu <b>⋮</b> du navigateur", igMS:"Ouvre le menu <b>≡</b> du navigateur", igMI:"Choisis <b>« Installer l'application »</b> ou <b>« Ajouter à l'écran d'accueil »</b>", igMV:"Appuie sur <b>Installer</b>",
   igNoteA:"Les mots peuvent changer un peu selon ton navigateur.",
-  dPartager:"Partager", dCopier:"Copier", dFavoris:"Ajouter aux favoris", dEcran:"Sur l'écran d'accueil", dAjouter:"Ajouter", dAnnuler:"Annuler", dInstaller:"Installer", dInstApp:"Installer l'application", dOnglet:"Nouvel onglet", dHisto:"Historique",
+  dPartager:"Partager", dAnnuler:"Annuler", dInstaller:"Installer", dInstApp:"Installer l'application", dOnglet:"Nouvel onglet", dHisto:"Historique",
   igDemo:"Démonstration du geste",
   hfAide:"Dis « suivant », « précédent », « démarrer », « pause » ou « relance ».",
   hfQuitterTitre:"Changer d'étape ?", hfQuitterDesc:"Un minuteur tourne : changer d'étape l'arrête. Dis « oui » ou « non ».", hfQuitterOk:"Changer",
@@ -1489,11 +1509,12 @@ const STR={
   nav2:"Choose <b>“Open in browser”</b>", nav2ios:"Choose <b>“Open in Safari”</b> or <b>“in browser”</b>",
   navCopie:"Copy the link", navCopieOk:"Link copied ✅ Paste it in ", navSinon:"No ⋯ button? Copy the link and paste it in ", navChrome:"Open in Chrome", navIci:"Continue here anyway",
   igTitre:"Put mise. on your home screen", igCasP:"I see", igFermer:"Close",
-  igP:"Tap <b>Share</b>", igPP:"Tap <b>⋯</b>, then <b>Share</b>", igE:"Choose <b>“Add to Home Screen”</b>", igA:"Tap <b>Add</b>",
-  igNote:"Can't see it? Scroll the list, or tap “View More”. Then open mise. and sign in with the same email: your recipes are waiting.",
+  igP:"Tap <b>Share</b>", igE:"Choose <b>“Add to Home Screen”</b>", igA:"Tap <b>Add</b>",
+  igNote:"Then sign in with the same email.",
+  igPlus:"Tap <b>View More</b>, or scroll down", igPage:"At the bottom, tap the <b>three lines</b>, left of the address", igPts:"Bottom right, tap <b>⋯</b>", igTraits:"the three lines", igEtape:"Step",
   igM:"Open the browser's <b>⋮</b> menu", igMS:"Open the browser's <b>≡</b> menu", igMI:"Choose <b>“Install app”</b> or <b>“Add to Home screen”</b>", igMV:"Tap <b>Install</b>",
   igNoteA:"The wording may vary a little with your browser.",
-  dPartager:"Share", dCopier:"Copy", dFavoris:"Add to Favorites", dEcran:"Add to Home Screen", dAjouter:"Add", dAnnuler:"Cancel", dInstaller:"Install", dInstApp:"Install app", dOnglet:"New tab", dHisto:"History",
+  dPartager:"Share", dAnnuler:"Cancel", dInstaller:"Install", dInstApp:"Install app", dOnglet:"New tab", dHisto:"History",
   igDemo:"Demonstration of the gesture",
   hfAide:"Say “next”, “back”, “start”, “pause” or “restart”.",
   hfQuitterTitre:"Change step?", hfQuitterDesc:"A timer is running and changing step will stop it. Say “yes” or “no”.", hfQuitterOk:"Change",
@@ -4555,22 +4576,25 @@ const IC={
 function fleche(haut){ return `<span class="fleche${haut?" haut":""}" aria-hidden="true">${IC.fleche}</span>`; }
 const MOINS_DE_MOUVEMENT=window.matchMedia("(prefers-reduced-motion: reduce)");
 
-/* Où est le bouton ? Safari iPhone : Partager au centre de la barre du bas,
-   ou, dans la présentation compacte d'iOS 26, derrière ⋯ en bas à droite. Rien
-   ne permet à une page de savoir laquelle est active : on présélectionne selon
-   la version et on laisse les deux choix à l'écran. */
+/* Où est le bouton ? Chrome iPhone : Partager en haut à gauche. Safari : selon la
+   version et le réglage, Partager en bas au centre, derrière ⋯ en bas à droite, ou
+   dans le menu de la page (les trois traits, à gauche de l'adresse). Une page ne
+   peut pas savoir laquelle est active : on présélectionne selon la version et on
+   laisse les trois choix à l'écran. */
 function casInstallation(){
   const ua=navigator.userAgent;
   if(isIOS()){
-    if(isIPad() || /CriOS|EdgiOS/i.test(ua)) return "ios-haut";
+    if(isIPad()) return "ios-haut";
+    if(/CriOS/i.test(ua)) return "ios-chrome";
+    if(/EdgiOS/i.test(ua)) return "ios-points";
     if(/FxiOS|OPT\//i.test(ua)) return "ios-points";
     const v=parseInt((ua.match(/Version\/(\d+)/)||[])[1]||"0",10);   // la version d'iOS, elle, est figée dans l'UA
-    return v>=26 ? "ios-points" : "ios-bas";
+    return v>=27 ? "ios-page" : v===26 ? "ios-points" : "ios-bas";
   }
   return /SamsungBrowser/i.test(ua) ? "samsung" : "android";
 }
-const FLECHE_DU_CAS={ "ios-bas":"bas-centre", "ios-points":"bas-droite", "ios-haut":"haut-droite", android:"haut-droite", samsung:"bas-droite" };
-// Une scène = une image de la démo ; `e` = l'étape qu'elle illustre.
+const FLECHE_DU_CAS={ "ios-bas":"bas-centre", "ios-points":"bas-droite", "ios-haut":"haut-droite", "ios-page":"bas-page", "ios-chrome":"haut-gauche", android:"haut-droite", samsung:"bas-droite" };
+// Une scène = une étape : une capture (`f`) ou un petit dessin (`h`), et sa consigne.
 function scenesDuCas(cas){
   const cible=(x,haut,cls)=>`<span class="cible ${cls||""}">${x}${fleche(haut)}</span>`;
   const page=(h)=>`<div class="ig-page" style="padding-top:${h?58:18}px"><i style="width:45%;height:14px"></i><i></i><i style="width:85%"></i><i style="width:65%"></i></div>`;
@@ -4579,25 +4603,25 @@ function scenesDuCas(cas){
   if(cas==="android" || cas==="samsung"){
     const bas=cas==="samsung";
     return [
-      { e:0, h:page(!bas)+(bas?`<div class="ig-barre b">${IC.gauche}${IC.livre}${cible(IC.traits)}</div>`:`<div class="ig-barre h">${adr}${cible(IC.menu,true)}</div>`) },
-      { e:1, h:page(!bas)+`<div class="ig-feuille menu ${bas?"b":"h"}">${ligne(t("dOnglet"))}${ligne(t("dHisto"))}${ligne(t("dInstApp"),IC.plus,true,!bas)}</div>` },
-      { e:2, h:page()+`<div class="ig-feuille"><div class="ig-appli" style="margin:0 0 30px"><img src="/icon-192.png" alt=""><b>mise.</b></div><div style="display:flex;justify-content:flex-end;gap:14px;align-items:center;color:var(--muted)">${t("dAnnuler")} ${cible(t("dInstaller"),false,"ig-ajouter")}</div></div>` },
+      { txt:t(bas?"igMS":"igM"), h:page(!bas)+(bas?`<div class="ig-barre b">${IC.gauche}${IC.livre}${cible(IC.traits)}</div>`:`<div class="ig-barre h">${adr}${cible(IC.menu,true)}</div>`) },
+      { txt:t("igMI"), h:page(!bas)+`<div class="ig-feuille menu ${bas?"b":"h"}">${ligne(t("dOnglet"))}${ligne(t("dHisto"))}${ligne(t("dInstApp"),IC.plus,true,!bas)}</div>` },
+      { txt:t("igMV"), h:page()+`<div class="ig-feuille"><div class="ig-appli" style="margin:0 0 30px"><img src="/icon-192.png" alt=""><b>mise.</b></div><div style="display:flex;justify-content:flex-end;gap:14px;align-items:center;color:var(--muted)">${t("dAnnuler")} ${cible(t("dInstaller"),false,"ig-ajouter")}</div></div>` },
     ];
   }
-  const liste={ e:1, h:page()+`<div class="ig-feuille">${ligne(t("dCopier"))}${ligne(t("dFavoris"))}${ligne(t("dEcran"),IC.plus,true)}</div>` };
-  const ajout={ e:2, h:`<div class="ig-feuille" style="top:14px"><div style="display:flex;justify-content:space-between;align-items:center;color:var(--muted)">${t("dAnnuler")}<b style="color:var(--ink)">${t("dEcran")}</b>${cible(t("dAjouter"),true,"ig-ajouter")}</div><div class="ig-appli" style="margin-top:46px"><img src="/icon-192.png" alt=""><div><b style="color:var(--ink)">mise.</b><br><span style="color:var(--muted)">mise.montappli.com</span></div></div></div>` };
-  if(cas==="ios-haut") return [{ e:0, h:page(true)+`<div class="ig-barre h">${adr}${cible(IC.partager,true)}</div>` }, liste, ajout];
-  if(cas==="ios-points") return [
-    { e:0, h:page()+`<div class="ig-barre b">${IC.gauche}${adr}${cible(IC.points)}</div>` },
-    { e:0, h:page()+`<div class="ig-feuille menu b">${ligne(t("dPartager"),IC.partager,true)}${ligne(t("dFavoris"))}${ligne(t("dOnglet"))}</div>` },
-    liste, ajout];
-  return [{ e:0, h:page()+`<div class="ig-barre b">${IC.gauche}<span style="transform:scaleX(-1)">${IC.gauche}</span>${cible(IC.partager)}${IC.livre}${IC.points}</div>` }, liste, ajout];
+  // captures réelles nettoyées (dossier guide/, 921 px de large) ; r = zone du bouton : x, y, largeur, hauteur
+  const L="-"+curLang, img=(f,h,r,cle,o)=>({ f:"/guide/"+f+".webp", h, r, txt:t(cle), ...o });
+  const menu=img("safari-2"+L,880,[205,68,474,96],"igP",{dessous:true});
+  const suite=(n)=>[
+    n==="chrome" ? img("chrome-2"+L,900,[685,349,168,168],"igPlus") : img("safari-3"+L,900,[685,594,168,168],"igPlus",{bas:true}),
+    n==="chrome" ? img("chrome-3"+L,1270,[52,1166,817,98],"igE",{z:1.12}) : img("safari-4"+L,1387,[52,1018,817,98],"igE",{z:1.12}),
+    img("ajouter"+L,900,[715,45,166,90],"igA",{dessous:true}) ];
+  if(cas==="ios-chrome") return [ img("chrome-1",882,[8,8,104,104],"igP",{dessous:true}), ...suite("chrome") ];
+  if(cas==="ios-haut")   return [ img("haut-1",882,[810,8,104,104],"igP",{dessous:true}), ...suite("chrome") ];
+  if(cas==="ios-page")   return [ img("safari-1",920,[190,749,100,100],"igPage",{bas:true}), menu, ...suite("safari") ];
+  if(cas==="ios-points") return [ img("safari-1p",920,[749,749,102,102],"igPts",{bas:true}), menu, ...suite("safari") ];
+  return [ img("safari-1b",920,[408,718,104,104],"igP",{bas:true}), ...suite("safari") ];
 }
 let igCas=null, igScene=0, igScenes=[], igMinuterie=null, igRetourFocus=null;
-function igEtapes(cas){
-  if(cas==="android"||cas==="samsung") return [t(cas==="samsung"?"igMS":"igM"), t("igMI"), t("igMV")];
-  return [cas==="ios-points" ? t("igPP")+" "+IC.partager : t("igP")+" "+IC.partager, t("igE")+" "+IC.plus, t("igA")];
-}
 function ouvrirGuide(){
   if(estInstallee()) return;
   igCas=casInstallation(); igRetourFocus=document.activeElement;
@@ -4620,28 +4644,50 @@ function igClavier(e){
 }
 function renderGuide(){
   const box=$("installSheet"), pos=FLECHE_DU_CAS[igCas], haut=pos.startsWith("haut");
-  const deuxCas=igCas==="ios-bas"||igCas==="ios-points", ios=igCas.startsWith("ios");
+  const ios=igCas.startsWith("ios"), CHOIX=[["ios-page",IC.traits,t("igTraits")],["ios-bas",IC.partager,t("dPartager")],["ios-points",IC.points,"⋯"]];
+  const choix=CHOIX.some(c=>c[0]===igCas);
   box.classList.toggle("fl-haut",haut); box.classList.toggle("fl-bas",!haut);
-  box.innerHTML=`<div>
+  igScenes=scenesDuCas(igCas);
+  igScenes.forEach(x=>{ if(x.f){ const i=new Image(); i.src=x.f; } });      // toutes prêtes avant leur tour
+  box.innerHTML=`<div class="ig-corps">
     <h2 id="igTitre" class="mono" style="font-size:20px;font-weight:700;letter-spacing:-.02em;line-height:1.2;margin-bottom:10px">${t("igTitre")}</h2>
-    ${deuxCas?`<div class="ig-cas"><button data-cas="ios-bas" aria-label="${t("igCasP")} ${t("dPartager")}" aria-pressed="${igCas==="ios-bas"}">${t("igCasP")} ${IC.partager}</button><button data-cas="ios-points" aria-label="${t("igCasP")} ⋯" aria-pressed="${igCas==="ios-points"}">${t("igCasP")} ${IC.points}</button></div>`:""}
-    <div class="ig-demo" role="img" aria-label="${t("igDemo")}"><div id="igScene"></div></div>
-    <div>${igEtapes(igCas).map((x,i)=>`<button class="ig-etape" data-etape="${i}"><b class="n">${i+1}</b><span>${x}</span></button>`).join("")}</div>
-    <p style="font-size:13px;color:var(--muted);line-height:1.45;margin:8px 2px 12px">${t(ios?"igNote":"igNoteA")}</p>
+    ${choix?`<div class="ig-cas">${CHOIX.map(([c,ic,nom])=>`<button data-cas="${c}" aria-label="${t("igCasP")} ${nom}" aria-pressed="${igCas===c}">${t("igCasP")} ${ic}</button>`).join("")}</div>`:""}
+    <div id="igScene" class="ig-demo${ios?" photo":""}" role="img" aria-label="${t("igDemo")}"></div>
+    <p id="igLegende" class="ig-legende"></p>
+    <div class="ig-puces">${igScenes.map((x,i)=>`<button data-etape="${i}" aria-label="${t("igEtape")} ${i+1}"><b>${i+1}</b></button>`).join("")}</div>
+    <p style="font-size:13px;color:var(--muted);line-height:1.4;text-align:center;margin:2px 2px 10px">${t(ios?"igNote":"igNoteA")}</p>
     <button id="installSheetClose" class="es-btn2">${t("igFermer")}</button>
   </div><span class="fl-ecran ${pos}">${fleche(haut)}</span>`;
-  igScenes=scenesDuCas(igCas); montrerScene(0);
+  montrerScene(0);
   box.querySelectorAll("[data-cas]").forEach(b=>b.addEventListener("click",()=>{ igCas=b.dataset.cas; renderGuide(); const n=box.querySelector(`[data-cas="${igCas}"]`); if(n) n.focus({preventScroll:true}); }));
   // toucher une étape la montre, et arrête la boucle : on lit à son rythme
-  box.querySelectorAll("[data-etape]").forEach(b=>b.addEventListener("click",()=>{ clearInterval(igMinuterie); montrerScene(igScenes.findIndex(x=>x.e===+b.dataset.etape)); }));
+  box.querySelectorAll("[data-etape]").forEach(b=>b.addEventListener("click",()=>{ clearInterval(igMinuterie); montrerScene(+b.dataset.etape); }));
   $("installSheetClose").addEventListener("click", fermerGuide);
   clearInterval(igMinuterie);
-  if(!MOINS_DE_MOUVEMENT.matches) igMinuterie=setInterval(()=>montrerScene((igScene+1)%igScenes.length), 2300);
+  if(!MOINS_DE_MOUVEMENT.matches) igMinuterie=setInterval(()=>montrerScene((igScene+1)%igScenes.length), 3600);
 }
 function montrerScene(i){
-  igScene=i; $("igScene").innerHTML=igScenes[i].h;
-  $("installSheet").querySelectorAll("[data-etape]").forEach(b=>{ if(+b.dataset.etape===igScenes[i].e) b.setAttribute("aria-current","step"); else b.removeAttribute("aria-current"); });
+  const x=igScenes[i], box=$("igScene"); igScene=i;
+  box.innerHTML=x.f ? sceneCapture(x, box.clientWidth, box.clientHeight) : x.h;
+  $("igLegende").innerHTML=`<span>${x.txt}</span>`;
+  $("installSheet").querySelectorAll("[data-etape]").forEach(b=>{ if(+b.dataset.etape===i) b.setAttribute("aria-current","step"); else b.removeAttribute("aria-current"); });
 }
+/* De l'écran entier au bouton. Le cercle et la flèche sont posés en pixels de la
+   capture : ils suivent le zoom et restent justes à toute taille. */
+function sceneCapture(x,W,H){
+  const [rx,ry,rw,rh]=x.r, s0=W/921, s1=s0*(x.z||1.7), borne=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const pose=(s,debut)=>{
+    const h=x.h*s, vide=h<=H, cy=H/2-(ry+rh/2+(x.dessous?55:-55))*s;
+    const y=vide||debut ? (x.bas?H-h:0) : borne(cy,H-h,0);
+    return `translate(${borne(W/2-(rx+rw/2)*s,W-921*s,0).toFixed(1)}px,${y.toFixed(1)}px) scale(${s.toFixed(4)})`;
+  };
+  const fx=rw>300 ? rx+rw-130 : rx+rw/2-46,   // sur une ligne, à droite : le texte reste lisible
+         fy=x.dessous ? ry+rh+12 : ry-118;
+  return `<div class="ig-ecran" style="--a:${pose(s0,true)};--b:${pose(s1)}"><img src="${x.f}" width="921" height="${x.h}" alt="" decoding="sync">
+    <div class="ig-calque"><span class="ig-rond" style="left:${rx}px;top:${ry}px;width:${rw}px;height:${rh}px;border-radius:${rw>300?34:60}px"></span>
+    <span class="fleche${x.dessous?" haut":""}" style="left:${fx}px;top:${fy}px">${IC.fleche}</span></div></div>`;
+}
+window.addEventListener("resize",()=>{ if(!$("installSheet").classList.contains("hidden")) montrerScene(igScene); });
 
 // ---- essai sans compte (/essai) : pour qui arrive de TikTok, Instagram ou YouTube ----
 const SUR_ESSAI=/^\/essai\/?$/.test(location.pathname);
