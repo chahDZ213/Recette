@@ -380,7 +380,7 @@
   .ig-calque{ animation:ig-paraitre .3s ease-out 1.15s backwards; }
   .ig-legende{ min-height:52px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:18px; line-height:1.4; }
   .ig-legende svg{ width:20px; height:20px; vertical-align:-4px; }
-  .ig-puces{ display:flex; justify-content:center; gap:6px; }
+  .ig-puces{ display:flex; justify-content:center; gap:2px; }
   .ig-puces button{ width:44px; height:44px; border:none; background:none; padding:0; display:flex; align-items:center; justify-content:center; color:var(--ink); }
   .ig-puces b{ width:28px; height:28px; border-radius:50%; background:var(--line); display:flex; align-items:center; justify-content:center; font-size:14px; }
   .ig-puces [aria-current=step] b{ background:var(--accent2); color:#fff; }
@@ -1339,7 +1339,7 @@ const STR={
   igTitre:"Mets mise. sur ton écran d'accueil", igCasP:"Je vois", igFermer:"Fermer",
   igP:"Appuie sur <b>Partager</b>", igE:"Choisis <b>« Sur l'écran d'accueil »</b>", igA:"Appuie sur <b>Ajouter</b>",
   igNote:"Ensuite, connecte-toi avec le même e‑mail.",
-  igPlus:"Appuie sur <b>En voir plus</b>, ou fais défiler", igPage:"En bas, appuie sur les <b>trois traits</b>, à gauche de l'adresse", igPts:"En bas à droite, appuie sur <b>⋯</b>", igTraits:"les trois traits", igEtape:"Étape",
+  igFait:"C'est fait ! Ouvre <b>mise.</b> d'ici", igPlus:"Appuie sur <b>En voir plus</b>, ou fais défiler", igPage:"En bas, appuie sur les <b>trois traits</b>, à gauche de l'adresse", igPts:"En bas à droite, appuie sur <b>⋯</b>", igTraits:"les trois traits", igEtape:"Étape",
   igM:"Ouvre le menu <b>⋮</b> du navigateur", igMS:"Ouvre le menu <b>≡</b> du navigateur", igMI:"Choisis <b>« Installer l'application »</b> ou <b>« Ajouter à l'écran d'accueil »</b>", igMV:"Appuie sur <b>Installer</b>",
   igNoteA:"Les mots peuvent changer un peu selon ton navigateur.",
   dPartager:"Partager", dAnnuler:"Annuler", dInstaller:"Installer", dInstApp:"Installer l'application", dOnglet:"Nouvel onglet", dHisto:"Historique",
@@ -1511,7 +1511,7 @@ const STR={
   igTitre:"Put mise. on your home screen", igCasP:"I see", igFermer:"Close",
   igP:"Tap <b>Share</b>", igE:"Choose <b>“Add to Home Screen”</b>", igA:"Tap <b>Add</b>",
   igNote:"Then sign in with the same email.",
-  igPlus:"Tap <b>View More</b>, or scroll down", igPage:"At the bottom, tap the <b>three lines</b>, left of the address", igPts:"Bottom right, tap <b>⋯</b>", igTraits:"the three lines", igEtape:"Step",
+  igFait:"Done! Open <b>mise.</b> from here", igPlus:"Tap <b>View More</b>, or scroll down", igPage:"At the bottom, tap the <b>three lines</b>, left of the address", igPts:"Bottom right, tap <b>⋯</b>", igTraits:"the three lines", igEtape:"Step",
   igM:"Open the browser's <b>⋮</b> menu", igMS:"Open the browser's <b>≡</b> menu", igMI:"Choose <b>“Install app”</b> or <b>“Add to Home screen”</b>", igMV:"Tap <b>Install</b>",
   igNoteA:"The wording may vary a little with your browser.",
   dPartager:"Share", dAnnuler:"Cancel", dInstaller:"Install", dInstApp:"Install app", dOnglet:"New tab", dHisto:"History",
@@ -4614,7 +4614,8 @@ function scenesDuCas(cas){
   const suite=(n)=>[
     n==="chrome" ? img("chrome-2"+L,900,[685,349,168,168],"igPlus") : img("safari-3"+L,900,[685,594,168,168],"igPlus",{bas:true}),
     n==="chrome" ? img("chrome-3"+L,1270,[52,1166,817,98],"igE",{z:1.12}) : img("safari-4"+L,1387,[52,1018,817,98],"igE",{z:1.12}),
-    img("ajouter"+L,900,[715,45,166,90],"igA",{dessous:true}) ];
+    img("ajouter"+L,900,[715,45,166,90],"igA",{dessous:true}),
+    img("accueil",900,[56,50,174,212],"igFait",{dessous:true}) ];
   if(cas==="ios-chrome") return [ img("chrome-1",882,[8,8,104,104],"igP",{dessous:true}), ...suite("chrome") ];
   if(cas==="ios-haut")   return [ img("haut-1",882,[810,8,104,104],"igP",{dessous:true}), ...suite("chrome") ];
   if(cas==="ios-page")   return [ img("safari-1",920,[190,749,100,100],"igPage",{bas:true}), menu, ...suite("safari") ];
