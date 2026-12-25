@@ -2,6 +2,8 @@
 // Reçoit { url }, { text } ou { image } (data URL base64), renvoie une recette structurée en JSON.
 // Transcript via Supadata (fiable depuis Vercel + fallback Whisper sur vidéos sans sous-titres).
 
+import { createHmac } from "node:crypto";
+
 export const maxDuration = 60;
 
 const ANTHROPIC_KEY = process.env.ANTHROPIC_API_KEY;
@@ -518,6 +520,88 @@ function unwrapGoogleUrl(u) {
   return u;
 }
 
+/* ---------- Import d'essai, sans compte (/essai) ----------
+   Seule porte ouverte à un inconnu sur un appel payant. Elle est donc étroite :
+   un lien vidéo, rien d'autre, et une place réservée en base avant le premier
+   appel (supabase/0002_mise_essais.sql). Dans le doute — table absente, base
+   injoignable — on refuse : mieux vaut un essai manqué qu'une facture sans fond. */
+const ESSAIS_PAR_IP = parseInt(process.env.MISE_ESSAIS_IP || "", 10) || 5;       // par 24 h
+const ESSAIS_PAR_JOUR = parseInt(process.env.MISE_ESSAIS_JOUR || "", 10) || 150; // tous visiteurs confondus
+
+/* Hôte exact, pas une recherche dans la chaîne : `isSupportedUrl` accepterait
+   http://169.254.169.254/?tiktok.com, et ce serveur irait la lire. */
+function lienVideoSur(url) {
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" && !u.port && !u.username
+      && /(^|\.)(youtube\.com|youtu\.be|instagram\.com|tiktok\.com|facebook\.com|fb\.watch)$/i.test(u.hostname);
+  } catch { return false; }
+}
+function empreinteIp(req) {
+  // posés par Vercel ; x-forwarded-for seul pourrait venir du client
+  let ip = String(req.headers["x-real-ip"] || req.headers["x-vercel-forwarded-for"] || "").split(",")[0].trim();
+  if (!ip) return null;
+  // Un abonné IPv6 dispose de tout un /64 : on compte le bloc, pas l'adresse.
+  if (ip.includes(":") && !ip.includes(".")) {
+    const [g, d] = ip.split("::");
+    const debut = g ? g.split(":") : [], fin = d ? d.split(":") : [];
+    const plein = ip.includes("::") ? [...debut, ...Array(Math.max(0, 8 - debut.length - fin.length)).fill("0"), ...fin] : debut;
+    ip = plein.slice(0, 4).map((x) => parseInt(x || "0", 16).toString(16)).join(":");
+  }
+  return createHmac("sha256", process.env.SUPABASE_SERVICE_ROLE_KEY || "").update(ip).digest("hex").slice(0, 32);
+}
+// Rend { id } si la place est réservée, sinon { status, error, code }.
+async function reserverEssai(req, body, url) {
+  const en = body.lang === "en";
+  const non = (status, code, fr, ang) => ({ status, code, error: en ? ang : fr });
+  const indispo = () => non(503, "essai_indispo", "L'essai est indisponible pour le moment. Crée un compte gratuit pour importer ta recette.",
+    "The free try is unavailable right now. Create a free account to import your recipe.");
+  if (!lienVideoSur(url)) {
+    return non(400, "essai_lien", "Pour l'essai, colle un lien TikTok, Instagram, YouTube ou Facebook.",
+      "For the free try, paste a TikTok, Instagram, YouTube or Facebook link.");
+  }
+  const appareil = typeof body.appareil === "string" ? body.appareil : "";
+  if (!/^[0-9a-f-]{32,36}$/i.test(appareil)) return indispo();
+  const ip = empreinteIp(req);
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY || !ip) {
+    console.error("essai: SUPABASE_SERVICE_ROLE_KEY ou adresse IP absente");
+    return indispo();
+  }
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/rpc/mise_reserver_essai`, {
+      method: "POST",
+      headers: svcHeaders({ "content-type": "application/json" }),
+      body: JSON.stringify({ p_appareil: appareil.toLowerCase(), p_ip: ip, p_max_ip: ESSAIS_PAR_IP, p_max_jour: ESSAIS_PAR_JOUR }),
+    });
+    if (!r.ok) {
+      console.error("essai: reservation", r.status, (await r.text()).slice(0, 200), "— supabase/0002_mise_essais.sql applique ?");
+      return indispo();
+    }
+    const d = await r.json();
+    if (d && d.ok) return { id: d.id };
+    if (d && d.motif === "appareil") {
+      return non(429, "essai_deja", "Ton import gratuit est déjà utilisé. Crée ton compte pour continuer.",
+        "Your free import is already used. Create your account to keep going.");
+    }
+    console.error("essai: plafond atteint:", d && d.motif);
+    return non(429, "essai_limite", "Beaucoup d'essais en ce moment. Crée un compte gratuit pour importer ta recette.",
+      "Lots of people are trying mise. right now. Create a free account to import your recipe.");
+  } catch (e) {
+    console.error("essai:", e && e.message);
+    return indispo();
+  }
+}
+async function conclureEssai(id, reussi) {
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/mise_essais?id=eq.${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      headers: svcHeaders({ "content-type": "application/json", prefer: "return=minimal" }),
+      body: JSON.stringify({ etat: reussi ? "ok" : "rate" }),
+    });
+    if (!r.ok) console.error("essai: conclusion", r.status);
+  } catch (e) { console.error("essai: conclusion", e && e.message); }
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ found: false, error: "Méthode non autorisée" });
   // origine autorisée (opt-in : définir ALLOWED_ORIGINS="https://mon-app.vercel.app,https://…")
@@ -543,7 +627,10 @@ export default async function handler(req, res) {
     }
   }
   try {
-    const body = req.body || {};
+    let body = req.body || {};
+    // Un essai n'a droit qu'au lien : tout autre champ est ignoré.
+    const essai = body.essai === true;
+    if (essai) body = { url: body.url, lang: body.lang, appareil: body.appareil };
     let { url, text, image: imgInput } = body;
     // garde-fous sur la taille des entrées (protège la fonction et la facture API)
     if (typeof url === "string") { url = unwrapGoogleUrl(url.trim().slice(0, 2000)); }
@@ -567,11 +654,17 @@ export default async function handler(req, res) {
        (un script anonyme ne peut plus faire tourner la facture), on
        revérifie le premium côté serveur pour les fonctions payantes, et on
        plafonne le nombre d'appels par heure. */
-    const userId = await supabaseUserId(req);
-    if (!userId) {
+    const userId = essai ? null : await supabaseUserId(req);
+    if (essai) {
+      const place = await reserverEssai(req, body, url);
+      if (!place.id) return res.status(place.status).json({ found: false, error: place.error, code: place.code });
+      // Quelle que soit la sortie ci-dessous, on note si l'essai a servi : un échec ne le consomme pas.
+      const repondre = res.json.bind(res);
+      res.json = async (o) => { await conclureEssai(place.id, !!(o && o.found)); return repondre(o); };
+    } else if (!userId) {
       return res.status(401).json({ found: false, error: "Connecte-toi pour utiliser cette fonction." });
     }
-    const premium = await isPremiumUser(userId);
+    const premium = essai ? false : await isPremiumUser(userId);
 
     // Droit à l'effacement (RGPD) : efface tout et supprime le compte.
     if (body.deleteAccount === true) {
@@ -618,7 +711,7 @@ export default async function handler(req, res) {
       return res.status(402).json({ found: false, ideas: [], ingredients: "", error: "Cette fonction fait partie de mise. premium." });
     }
 
-    if (rateLimited(userId, premium ? LIMITS.premium : LIMITS.free)) {
+    if (!essai && rateLimited(userId, premium ? LIMITS.premium : LIMITS.free)) {
       return res.status(429).json({ found: false, ideas: [], ingredients: "", error: "Trop de demandes d'affilée. Réessaie dans quelques minutes." });
     }
 

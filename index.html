@@ -308,6 +308,64 @@
   .saved-row .sr-save svg{ width:19px; height:19px; }
   .saved-row .sr-del:active{ background:var(--cream); }
 
+  /* ---- /essai et guide d'installation ---- */
+  body.essai #shareBanner, body.essai #voiceBtn, body.essai #shopAddBtn{ display:none !important; }
+  .es-btn{ width:100%; font-size:17px; font-weight:600; padding:16px; border-radius:14px; border:none; background:var(--accent2); color:#fff; }
+  .es-btn2{ width:100%; font-size:15px; font-weight:600; padding:14px; border-radius:14px; border:1.5px solid var(--line); background:transparent; color:var(--ink); }
+  .es-lien{ background:none; border:none; color:var(--muted); font-size:14px; padding:12px; text-decoration:underline; text-underline-offset:3px; }
+  .es-carte{ background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:18px; }
+  #essaiCard{ background:var(--surface); border:1.5px solid var(--accent); border-radius:16px; padding:16px; margin-bottom:22px; }
+  #essaiCard .es-t{ font-size:17px; font-weight:700; margin-bottom:4px; }
+  #essaiCard .es-d{ font-size:14px; color:var(--muted); line-height:1.45; margin-bottom:12px; }
+  #essaiCard button + button{ margin-top:8px; }
+  @keyframes fl-bas{ 0%,100%{ transform:translateY(calc(-1*var(--saut,10px)));} 50%{ transform:translateY(0);} }
+  @keyframes fl-haut{ 0%,100%{ transform:translateY(var(--saut,10px));} 50%{ transform:translateY(0);} }
+  .fleche{ color:var(--accent); display:block; line-height:0; animation:fl-bas .9s ease-in-out infinite; }
+  .fleche.haut{ animation-name:fl-haut; }
+  .fleche svg{ width:100%; height:100%; display:block; filter:drop-shadow(0 2px 5px rgba(0,0,0,.28)); }
+  .fleche.haut svg{ transform:rotate(180deg); }
+  /* la vraie flèche, collée au bord de l'écran, face au bouton du navigateur */
+  .fl-ecran{ position:fixed; z-index:96; width:50px; height:58px; pointer-events:none; }
+  .fl-ecran.bas-centre{ left:calc(50% - 25px); bottom:calc(8px + env(safe-area-inset-bottom)); }
+  .fl-ecran.bas-droite{ right:14px; bottom:calc(8px + env(safe-area-inset-bottom)); }
+  .fl-ecran.haut-droite{ right:10px; top:calc(8px + env(safe-area-inset-top)); }
+  .plein{ position:fixed; inset:0; background:var(--paper); color:var(--ink); overflow-y:auto; display:flex; justify-content:center; }
+  .plein > div{ width:100%; max-width:420px; margin:auto 0; padding:calc(18px + env(safe-area-inset-top)) 20px calc(18px + env(safe-area-inset-bottom)); }
+  .plein.fl-bas > div{ padding-top:calc(12px + env(safe-area-inset-top)); padding-bottom:calc(84px + env(safe-area-inset-bottom)); }
+  .plein.fl-haut > div{ padding-top:calc(80px + env(safe-area-inset-top)); }
+  /* bande opaque sous la flèche : le contenu défile derrière, jamais dessous */
+  .plein.fl-bas::after, .plein.fl-haut::after{ content:""; position:fixed; left:0; right:0; z-index:95; background:var(--paper); pointer-events:none; }
+  .plein.fl-bas::after{ bottom:0; height:calc(76px + env(safe-area-inset-bottom)); }
+  .plein.fl-haut::after{ top:0; height:calc(76px + env(safe-area-inset-top)); }
+  .ig-cas{ display:flex; gap:8px; margin-bottom:12px; }
+  .ig-cas button{ flex:1; min-height:44px; font-size:13px; font-weight:600; padding:8px; border-radius:12px; border:1.5px solid var(--line); background:transparent; color:var(--ink); display:flex; align-items:center; justify-content:center; gap:7px; }
+  .ig-cas button[aria-pressed=true]{ border-color:var(--accent); background:var(--cream); }
+  .ig-cas svg, .ig-etape svg{ width:18px; height:18px; vertical-align:-4px; }
+  .ig-demo{ position:relative; height:176px; border-radius:22px; border:5px solid var(--panel); background:var(--cream); overflow:hidden; margin:0 auto 8px; max-width:290px; font-size:11px; }
+  [data-theme="dark"] .ig-demo{ border-color:var(--muted); }
+  .ig-page{ position:absolute; inset:0; padding:16px 18px; }
+  .ig-page i{ display:block; height:9px; border-radius:5px; background:var(--line); margin-bottom:8px; }
+  .ig-barre{ position:absolute; left:0; right:0; height:42px; background:var(--surface); display:flex; align-items:center; justify-content:space-around; color:var(--muted); padding:0 8px; }
+  .ig-barre.b{ bottom:0; border-top:1px solid var(--line); } .ig-barre.h{ top:0; border-bottom:1px solid var(--line); }
+  .ig-barre svg{ width:19px; height:19px; display:block; }
+  .ig-adr{ flex:1; margin:0 8px; background:var(--cream); border-radius:9px; padding:6px; text-align:center; }
+  .ig-feuille{ position:absolute; left:0; right:0; bottom:0; background:var(--surface); border-radius:14px 14px 0 0; padding:10px 12px 12px; box-shadow:0 -6px 18px rgba(0,0,0,.14); }
+  .ig-feuille.menu{ left:auto; right:8px; width:176px; border-radius:14px; } .ig-feuille.menu.h{ bottom:auto; top:38px; } .ig-feuille.menu.b{ bottom:8px; }
+  .ig-ligne{ display:flex; justify-content:space-between; align-items:center; gap:8px; padding:9px 8px; border-radius:9px; color:var(--muted); }
+  .ig-ligne svg{ width:16px; height:16px; flex:none; }
+  .ig-ligne.cible{ color:var(--ink); font-weight:700; background:var(--cream); }
+  .cible{ position:relative; }
+  .cible > .fleche{ --saut:4px; position:absolute; width:28px; height:32px; z-index:3; left:calc(50% - 14px); bottom:calc(100% + 2px); }
+  .cible > .fleche.haut{ bottom:auto; top:calc(100% + 2px); }
+  @keyframes ig-appui{ 0%,55%{ transform:scale(.4); opacity:0;} 70%{ opacity:.55;} 100%{ transform:scale(1.5); opacity:0;} }
+  .cible::after{ content:""; position:absolute; left:calc(50% - 17px); top:calc(50% - 17px); width:34px; height:34px; border-radius:50%; background:var(--accent); opacity:0; pointer-events:none; animation:ig-appui 1.1s ease-out infinite; }
+  .ig-appli{ display:flex; align-items:center; gap:10px; margin-top:12px; } .ig-appli img{ width:38px; height:38px; border-radius:9px; }
+  .ig-ajouter{ color:var(--accent2); font-weight:700; padding:4px 6px; }
+  [data-theme="dark"] .ig-ajouter{ color:var(--accent); }
+  .ig-etape{ width:100%; min-height:44px; display:flex; align-items:center; gap:11px; text-align:left; padding:8px 10px; border-radius:12px; border:1.5px solid transparent; background:transparent; color:var(--ink); font-size:15px; line-height:1.35; }
+  .ig-etape b.n{ flex:none; width:25px; height:25px; border-radius:50%; background:var(--line); display:flex; align-items:center; justify-content:center; font-size:13px; }
+  .ig-etape[aria-current=step]{ background:var(--surface); border-color:var(--accent); } .ig-etape[aria-current=step] b.n{ background:var(--accent2); color:#fff; }
+  @media (prefers-reduced-motion:reduce){ .fleche, .cible::after{ animation:none; } .cible::after{ opacity:.25; } .press{ transition:none; } }
   @media (prefers-reduced-motion:reduce){ .rise{animation:none;} .ing-qty{transition:none;} }
 </style>
 <!-- supabase-js servi depuis notre propre domaine, version figée.
@@ -345,6 +403,7 @@
 </nav>
 
 <section id="auth" class="wrap hidden">
+  <button id="essaiRetour" class="es-lien hidden" style="padding-left:0"></button>
   <div style="display:flex;align-items:baseline;gap:2px;margin:6vh 0 36px">
     <span class="mono" style="font-size:30px;font-weight:700;letter-spacing:-.02em">mise</span><span class="mono" style="font-size:30px;font-weight:700;color:var(--accent)">.</span>
   </div>
@@ -367,6 +426,9 @@
     En créant un compte, tu acceptes les <a href="/legal/#cgu" style="color:var(--accent)">conditions générales</a> et la <a href="/legal/#confidentialite" style="color:var(--accent)">politique de confidentialité</a>.
   </p>
 </section>
+
+<!-- ESSAI SANS COMPTE (/essai) — rempli par renderEssai() -->
+<section id="essai" class="wrap hidden"></section>
 
 <!-- ACCUEIL -->
 <section id="home" class="wrap hidden">
@@ -728,6 +790,7 @@
   <input type="file" id="photoInput" accept="image/*" style="display:none" />
 
   <div class="recipe-body">
+    <div id="essaiCard" class="hidden"></div>
     <div id="shareBanner" class="hidden">
       <div id="shareBannerText" style="line-height:1.4"><b>mise.</b> · recette partagée<br><span style="font-size:13px;color:var(--muted)">Décode tes propres recettes de vidéos, gratuitement.</span></div>
       <button id="shareCta">Créer mon compte</button>
@@ -827,17 +890,7 @@
 </div>
 
 <!-- GUIDE INSTALLATION iPhone -->
-<div id="installSheet" class="hidden" style="position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center">
-  <div style="background:var(--surface);color:var(--ink);width:100%;max-width:620px;border-radius:20px 20px 0 0;padding:24px 22px calc(28px + env(safe-area-inset-bottom))">
-    <div class="mono" style="font-size:20px;font-weight:700;margin-bottom:14px">Installer mise. 📲</div>
-    <ol style="font-size:15px;line-height:1.9;padding-left:20px;margin-bottom:18px">
-      <li>Appuie sur le bouton <b>Partager</b> ⬆️ (ou le menu <b>⋮</b>) de ton navigateur</li>
-      <li>Choisis <b>« Sur l'écran d'accueil »</b></li>
-      <li>Appuie sur <b>Ajouter</b> — et c'est fait !</li>
-    </ol>
-    <button id="installSheetClose" style="font-family:inherit;width:100%;font-size:15px;font-weight:600;padding:13px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:var(--ink)">Compris</button>
-  </div>
-</div>
+<div id="installSheet" class="plein hidden" style="z-index:90" role="dialog" aria-modal="true" aria-labelledby="igTitre"></div>
 
 <!-- SHEET AJOUTER UNE RECETTE -->
 <div id="addSheet" class="hidden" style="position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center">
@@ -952,6 +1005,7 @@
 const BACKEND_URL = "/api/extract";
 const ACCENT="#DD7397", INK="#2E2422", GREEN="#82A276", LINE="#3A2E29", PAPER="#F5EDE8";
 const $ = (id) => document.getElementById(id);
+let essaiActif=false;   // essai sans compte en cours ; lue dès le premier applyLang()
 let recipe=null, servings=4, base=4, checked={}, cookStep=0, timerState=null;
 
 // ---- utils ----
@@ -1046,7 +1100,7 @@ function fmtTime(s){
    revenir ; sur l'accueil elle est retirée pour que le retour quitte
    normalement, comme dans n'importe quelle appli Android. */
 const BACK_OVERLAYS=["confirmSheet","resetSheet","forgotSheet","addSheet","collSheet","installSheet","premiumModal"]; // du plus haut au plus bas (z-index)
-const BACK_BTN={ recipe:"backBtn", cook:"exitCook", ideas:"ideasBack", shopping:"shopBack", week:"weekBack", settings:"settingsBack", convert:"convertBack" };
+const BACK_BTN={ auth:"essaiRetour", recipe:"backBtn", cook:"exitCook", ideas:"ideasBack", shopping:"shopBack", week:"weekBack", settings:"settingsBack", convert:"convertBack" };
 let currentScreen="home", backTrapOn=false, backSuppress=0;
 function openOverlayId(){
   for(const id of BACK_OVERLAYS){ const el=$(id); if(el && !el.classList.contains("hidden")) return id; }
@@ -1067,6 +1121,7 @@ function closeOverlayById(id){
   const el=$(id); if(el) el.classList.add("hidden");
 }
 window.addEventListener("popstate", ()=>{
+  if(!essaiActif && SUR_ESSAI) quitterAdresseEssai();   // l'entrée d'avant portait encore /essai
   if(backSuppress>0){ backSuppress--; return; }   // retour déclenché par nous
   backTrapOn=false;                               // l'entrée piège vient d'être consommée
   const ov=openOverlayId();
@@ -1076,7 +1131,7 @@ window.addEventListener("popstate", ()=>{
   syncBackTrap();
 });
 function show(id){
-  ["auth","home","recipes","recipe","cook","settings","ideas","shopping","convert","week"].forEach(s=>$(s).classList.toggle("hidden", s!==id));
+  ["auth","essai","home","recipes","recipe","cook","settings","ideas","shopping","convert","week"].forEach(s=>$(s).classList.toggle("hidden", s!==id));
   currentScreen=id;
   updateNav(id);
   syncBackTrap();
@@ -1248,7 +1303,29 @@ const STR={
   premiumBuyBtn:"✨ Passer premium — 2,99 £/mois", premiumOr:"— ou avec un code d'accès —",
   premiumBuyErr:"Impossible d'ouvrir le paiement. Réessaie.", premiumNeedLogin:"Connecte-toi d'abord pour passer premium.",
   payChecking:"Vérification du paiement…", payThanks:"Paiement confirmé — premium activé ✨",
-  hfAide:"Dis « suivant », « précédent », « démarrer » ou « pause ».",
+  authIntro:"Tes recettes enregistrées sont liées à ton compte.",
+  esTitre:"Ta vidéo de recette, enfin facile à cuisiner.",
+  esIntro:"Colle un lien TikTok, Instagram ou YouTube : mise. en fait une fiche avec les quantités, les étapes et les minuteurs.",
+  esExemple:"Voir une recette d'exemple", esExempleSous:"Sans compte, tout de suite.",
+  esLienLbl:"ESSAIE AVEC TA VIDÉO", esLienPh:"Colle le lien de la vidéo", esImporter:"Importer gratuitement", esOffert:"1 import offert, sans compte.",
+  esLienErr:"Colle un lien TikTok, Instagram, YouTube ou Facebook.",
+  esFini:"Ton import gratuit est utilisé.", esFiniSous:"Crée ton compte pour importer d'autres recettes.", esCompte:"Créer mon compte", esRevoir:"Revoir ma recette", esDeja:"J'ai déjà un compte",
+  esGarderT:"Garde-la sur ton téléphone", esGarderD:"Crée ton compte gratuit : cette recette y sera enregistrée.", esGarderB:"Garder cette recette",
+  esInstT:"Recette gardée ✅", esInstD:"Mets mise. sur ton écran d'accueil pour la retrouver en un geste.", esInstB:"Installer", esInstB2:"Installer l'appli", esPlusTard:"Plus tard",
+  esRetour:"← Revenir à la recette", esAuthIntro:(x)=>"« "+x+" » sera enregistrée dans ton compte.",
+  navTitre:(n)=>"Ouvre mise. dans "+n, navIntro:(a)=>a+" ouvre les liens dans sa propre fenêtre, où l'on ne peut rien installer.", navIntroX:"Tu es dans la fenêtre d'une autre appli, où l'on ne peut rien installer.",
+  nav1:{"haut-droite":"Appuie sur <b>⋯</b> (ou <b>⋮</b>), en haut à droite","bas-droite":"Appuie sur <b>⋯</b>, en bas à droite"},
+  nav2:"Choisis <b>« Ouvrir dans le navigateur »</b>", nav2ios:"Choisis <b>« Ouvrir dans Safari »</b> ou <b>« dans le navigateur »</b>",
+  navCopie:"Copier le lien", navCopieOk:"Lien copié ✅ Colle-le dans ", navSinon:"Pas de bouton ⋯ ? Copie le lien et colle-le dans ", navChrome:"Ouvrir dans Chrome", navIci:"Continuer ici quand même",
+  igTitre:"Mets mise. sur ton écran d'accueil", igCasP:"Je vois", igFermer:"Fermer",
+  igP:"Appuie sur <b>Partager</b>", igPP:"Appuie sur <b>⋯</b>, puis sur <b>Partager</b>", igE:"Choisis <b>« Sur l'écran d'accueil »</b>", igA:"Appuie sur <b>Ajouter</b>",
+  igNote:"Tu ne le vois pas ? Fais défiler la liste, ou touche « En voir plus ». Ensuite, ouvre mise. et connecte-toi avec le même e-mail : tes recettes t'attendent.",
+  igM:"Ouvre le menu <b>⋮</b> du navigateur", igMS:"Ouvre le menu <b>≡</b> du navigateur", igMI:"Choisis <b>« Installer l'application »</b> ou <b>« Ajouter à l'écran d'accueil »</b>", igMV:"Appuie sur <b>Installer</b>",
+  igNoteA:"Les mots peuvent changer un peu selon ton navigateur.",
+  dPartager:"Partager", dCopier:"Copier", dFavoris:"Ajouter aux favoris", dEcran:"Sur l'écran d'accueil", dAjouter:"Ajouter", dAnnuler:"Annuler", dInstaller:"Installer", dInstApp:"Installer l'application", dOnglet:"Nouvel onglet", dHisto:"Historique",
+  igDemo:"Démonstration du geste",
+  hfAide:"Dis « suivant », « précédent », « démarrer », « pause » ou « relance ».",
+  hfQuitterTitre:"Changer d'étape ?", hfQuitterDesc:"Un minuteur tourne : changer d'étape l'arrête. Dis « oui » ou « non ».", hfQuitterOk:"Changer",
   hfPasDeMinuteur:"Pas de minuteur à cette étape.",
   hfMicroRefuse:"Micro indisponible. Autorise-le dans les réglages du navigateur.",
   ttsIndispo:"La lecture vocale est indisponible pour le moment.",
@@ -1397,7 +1474,29 @@ const STR={
   premiumBuyBtn:"✨ Go premium — £2.99/month", premiumOr:"— or with an access code —",
   premiumBuyErr:"Couldn't open the payment page. Please try again.", premiumNeedLogin:"Log in first to go premium.",
   payChecking:"Checking your payment…", payThanks:"Payment confirmed — premium unlocked ✨",
-  hfAide:"Say “next”, “back”, “start” or “pause”.",
+  authIntro:"Your saved recipes are linked to your account.",
+  esTitre:"Your recipe video, finally easy to cook.",
+  esIntro:"Paste a TikTok, Instagram or YouTube link: mise. turns it into a card with quantities, steps and timers.",
+  esExemple:"See a sample recipe", esExempleSous:"No account, right now.",
+  esLienLbl:"TRY IT WITH YOUR VIDEO", esLienPh:"Paste the video link", esImporter:"Import for free", esOffert:"1 free import, no account.",
+  esLienErr:"Paste a TikTok, Instagram, YouTube or Facebook link.",
+  esFini:"Your free import has been used.", esFiniSous:"Create your account to import more recipes.", esCompte:"Create my account", esRevoir:"Back to my recipe", esDeja:"I already have an account",
+  esGarderT:"Keep it on your phone", esGarderD:"Create your free account and this recipe will be saved to it.", esGarderB:"Keep this recipe",
+  esInstT:"Recipe saved ✅", esInstD:"Put mise. on your home screen to find it in one tap.", esInstB:"Install", esInstB2:"Install the app", esPlusTard:"Later",
+  esRetour:"← Back to the recipe", esAuthIntro:(x)=>"“"+x+"” will be saved to your account.",
+  navTitre:(n)=>"Open mise. in "+n, navIntro:(a)=>a+" opens links in its own window, where nothing can be installed.", navIntroX:"You're in another app's window, where nothing can be installed.",
+  nav1:{"haut-droite":"Tap <b>⋯</b> (or <b>⋮</b>), top right","bas-droite":"Tap <b>⋯</b>, bottom right"},
+  nav2:"Choose <b>“Open in browser”</b>", nav2ios:"Choose <b>“Open in Safari”</b> or <b>“in browser”</b>",
+  navCopie:"Copy the link", navCopieOk:"Link copied ✅ Paste it in ", navSinon:"No ⋯ button? Copy the link and paste it in ", navChrome:"Open in Chrome", navIci:"Continue here anyway",
+  igTitre:"Put mise. on your home screen", igCasP:"I see", igFermer:"Close",
+  igP:"Tap <b>Share</b>", igPP:"Tap <b>⋯</b>, then <b>Share</b>", igE:"Choose <b>“Add to Home Screen”</b>", igA:"Tap <b>Add</b>",
+  igNote:"Can't see it? Scroll the list, or tap “View More”. Then open mise. and sign in with the same email: your recipes are waiting.",
+  igM:"Open the browser's <b>⋮</b> menu", igMS:"Open the browser's <b>≡</b> menu", igMI:"Choose <b>“Install app”</b> or <b>“Add to Home screen”</b>", igMV:"Tap <b>Install</b>",
+  igNoteA:"The wording may vary a little with your browser.",
+  dPartager:"Share", dCopier:"Copy", dFavoris:"Add to Favorites", dEcran:"Add to Home Screen", dAjouter:"Add", dAnnuler:"Cancel", dInstaller:"Install", dInstApp:"Install app", dOnglet:"New tab", dHisto:"History",
+  igDemo:"Demonstration of the gesture",
+  hfAide:"Say “next”, “back”, “start”, “pause” or “restart”.",
+  hfQuitterTitre:"Change step?", hfQuitterDesc:"A timer is running and changing step will stop it. Say “yes” or “no”.", hfQuitterOk:"Change",
   hfPasDeMinuteur:"No timer on this step.",
   hfMicroRefuse:"Microphone unavailable. Allow it in your browser settings.",
   ttsIndispo:"Voice reading is unavailable right now.",
@@ -1853,6 +1952,7 @@ function loadRecipe(r){
   updateCollLabel();
   { const sl=$("sourceLink"); const su=safeHttpUrl(recipe.sourceUrl); if(sl){ if(su){ sl.href=su; sl.classList.remove("hidden"); } else sl.classList.add("hidden"); } }
   refreshSaveBtn();
+  majEssaiCard();
   closeAddSheet();               // import réussi depuis la sheet -> on la referme
   show("recipe"); window.scrollTo(0,0);
   saveView("recipe");
@@ -2462,6 +2562,7 @@ function changeServings(d){
 $("minus").addEventListener("click",()=>changeServings(-1));
 $("plus").addEventListener("click",()=>changeServings(1));
 $("backBtn").addEventListener("click",()=>{
+  if(essaiActif){ renderEssai(); show("essai"); return; }
   if(publicPreview){ publicPreview=false; applyPublicMode(false); if(currentUserId){ renderList(); show("home"); } else { showAuth(); } return; }
   renderList(); show("home"); saveView("home");
 });
@@ -3386,6 +3487,7 @@ function goNext(){
   const total=recipe.steps.length;
   if(cookStep<total-1){ cookStep++; renderCook(); return; }
   stopTimer(); endCookExtras();
+  if(essaiActif){ show("recipe"); window.scrollTo(0,0); $("essaiCard").scrollIntoView({block:"center"}); return; }
   if(publicPreview){
     publicPreview=false; applyPublicMode(false);
     if(currentUserId){ renderList(); show("home"); maybeShowInstall(); }
@@ -3426,29 +3528,57 @@ $("cook").addEventListener("click",(e)=>{
    définitif) : on retient, par résultat, combien de commandes sont déjà faites. */
 const HF_SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const HF_ANDROID = /android/i.test(navigator.userAgent);
-const HF_MOTS=[   // comparés sans accents (norm)
-  ["prev",  /^(precedente?|retour|arriere|back|previous)$/],
-  ["next",  /^(suivante?|next|nexte|prochaine?|forward)$/],
-  ["start", /^(demarrer?|demarrez|play|start|lancer?|lancez|relancer?|commencer?|reprendre|reprends|resume)$/],
-  ["pause", /^(pause|stop|arreter?|arretez)$/],
+const HF_MOTS=[   // comparés sans accents (norm) ; le minuteur d'abord, la navigation ensuite
+  ["restart", /^(relancer?|relancez|recommencer?|recommencez|restart)$/],
+  ["pause",   /^(pause|stop|arreter?|arretez)$/],
+  ["start",   /^(lancer?|lancez|demarrer?|demarrez|play|start|reprendre|reprends|resume)$/],
+  ["nom",     /^(minuteur|timer)$/],
+  ["prev",    /^(precedente?|retour|arriere|back|previous)$/],
+  ["next",    /^(suivante?|next|nexte|prochaine?|forward)$/],
+  ["oui",     /^(oui|yes|confirmer?)$/],
+  ["non",     /^(non|no|annuler?|cancel)$/],
 ];
+const HF_MINUTEUR=["restart","pause","start"];
 let handsFree=false, hfRec=null, hfDernier={cmd:null,ts:0}, hfVus=[];
-function hfCommandes(txt){
+function hfMotsVersCommandes(txt){
   const mots=norm(txt).split(/[^a-z]+/).filter(Boolean);
   if(mots.length===1 && mots[0]==="apres") return ["next"];   // « et après on… » n'est pas une commande
-  // Le micro entend aussi le haut-parleur : un mot de l'étape en cours de lecture n'est pas un ordre.
-  const lus=ttsEnLecture() ? new Set(norm(ttsTexte).split(/[^a-z]+/)) : null;
-  const out=[];
-  mots.forEach(m=>{ const c=HF_MOTS.find(([,re])=>re.test(m)); if(c && !(lus && lus.has(m))) out.push(c[0]); });
+  const out=[]; let verbe=-9;
+  mots.forEach((m,i)=>{
+    const c=(HF_MOTS.find(([,re])=>re.test(m))||[])[0]; if(!c) return;
+    if(HF_MINUTEUR.includes(c)) verbe=i;
+    // « minuteur » seul le lance ; dans « arrête le minuteur », c'est le verbe qui décide
+    if(c==="nom"){ if(i-verbe>3) out.push("start"); }
+    else out.push(c);
+  });
   return out;
+}
+/* Le micro entend aussi le haut-parleur. Tant que la voix lit (et un instant
+   après, le temps que la reconnaissance rende son résultat), une commande que
+   le texte lu contient sous n'importe quelle forme est prise pour un écho. */
+function hfCommandes(txt){
+  const lus=new Set(ttsTextesEntendus().flatMap(hfMotsVersCommandes));
+  return hfMotsVersCommandes(txt).map(cmd=>({ cmd, echo:lus.has(cmd) }));
+}
+let hfQuestion=null;      // la confirmation ouverte par la voix, à laquelle la voix peut répondre
+function hfAllerA(fn){
+  if(!(timerState && timerState.running)){ fn(); return; }
+  hfQuestion=()=>{ hfQuestion=null; fn(); };
+  askConfirm(t("hfQuitterTitre"), t("hfQuitterDesc"), t("hfQuitterOk"), hfQuestion);
 }
 function hfExecuter(cmd){
   hfDernier={cmd,ts:Date.now()};
-  if(cmd==="next") goNext();
-  else if(cmd==="prev") goPrev();
-  else if(!timerState) toast(t("hfPasDeMinuteur"));
-  else if(cmd==="start") timerStart();
-  else timerPause();
+  if(!$("confirmSheet").classList.contains("hidden")){
+    // une question est à l'écran : on n'attend que sa réponse, et seulement si la voix l'a posée
+    if(hfQuestion && confirmCb===hfQuestion && (cmd==="oui"||cmd==="non")) closeConfirm(cmd==="oui");
+    return;
+  }
+  if(cmd==="oui"||cmd==="non") return;
+  if(cmd==="next"||cmd==="prev"){ hfAllerA(cmd==="next"?goNext:goPrev); return; }
+  if(!timerState){ toast(t("hfPasDeMinuteur")); return; }
+  if(cmd==="restart"){ timerReset(); timerStart(); }
+  else if(cmd==="start") timerStart();       // sans effet s'il tourne déjà
+  else timerPause();                         // sans effet s'il est arrêté
 }
 function hfResultat(e){
   for(let i=e.resultIndex;i<e.results.length;i++){
@@ -3461,7 +3591,8 @@ function hfResultat(e){
     }
     const vu=hfVus[i]; vu.txt=norm(txt).trim();
     while(vu.faits<cmds.length){
-      const cmd=cmds[vu.faits++];
+      const {cmd,echo}=cmds[vu.faits++];
+      if(echo) continue;                                      // compté comme vu : il ne reviendra pas dans le résultat définitif
       if(!handsFree) return;                                  // la recette vient de se terminer
       if(cmd===hfDernier.cmd && Date.now()-hfDernier.ts<500 && cmds.length===1) continue;   // écho
       hfExecuter(cmd);
@@ -3509,6 +3640,15 @@ const SILENCE="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAA
 let ttsSeq=0, ttsTexte="";
 const ttsCache=new Map();   // langue+texte -> promesse d'URL audio (~24 entrées max)
 function ttsEnLecture(){ return !!ttsTexte && !ttsAudio.paused && !ttsAudio.ended; }
+const TTS_TRAINE=1500;      // délai entre le son et le résultat de la reconnaissance
+let ttsPasse={texte:"",ts:0};
+function ttsTextesEntendus(){
+  const l=[];
+  if(ttsEnLecture()) l.push(ttsTexte);
+  if(ttsPasse.texte && Date.now()-ttsPasse.ts<TTS_TRAINE) l.push(ttsPasse.texte);
+  return l;
+}
+ttsAudio.addEventListener("ended", ()=>{ if(ttsTexte) ttsPasse={texte:ttsTexte,ts:Date.now()}; });
 async function demanderTts(text, lang){
   for(let essai=0;;essai++){
     let r=null;
@@ -3614,7 +3754,7 @@ async function speakStep(){
   const apres=texteEtape(cookStep+1);
   if(seq===ttsSeq && voiceOn && apres) fetchTtsUrl(apres).catch(()=>{});
 }
-function stopSpeak(){ ttsSeq++; ttsTexte=""; try{ ttsAudio.pause(); }catch(e){} }
+function stopSpeak(){ if(ttsEnLecture()) ttsPasse={texte:ttsTexte,ts:Date.now()}; ttsSeq++; ttsTexte=""; try{ ttsAudio.pause(); }catch(e){} }
 function endCookExtras(){ releaseWakeLock(); stopSpeak(); voiceOn=false; { const b=$("voiceBtn"); if(b) b.classList.remove("on"); } stopHandsFree(); { const h=$("handsFreeBtn"); if(h) h.classList.remove("on"); } }
 $("voiceBtn").addEventListener("click", ()=>{
   voiceOn=!voiceOn;
@@ -3758,14 +3898,15 @@ function renderTimer(slot){
     <button id="timerBtn" class="press" style="font-size:13px;font-weight:600;padding:8px 15px;border-radius:9px;border:${t.done?"1.5px solid rgba(251,248,243,.25)":"none"};background:${t.done?"transparent":ACCENT};color:#fff">${t.done?window.t("timerRestart"):(t.running?window.t("timerPause"):(t.left===t.total?window.t("timerStart"):window.t("timerResume")))}</button>
   </div>`;
   $("timerBtn").addEventListener("click", ()=>{
-    if(t.done){ t.done=false; t.left=t.total; renderTimer(slot); return; }
+    if(t.done){ timerReset(); return; }
     if(t.running) timerPause(); else timerStart();
   });
 }
-/* L'affichage change tout de suite ; la notification se programme derrière. */
+/* Les trois gestes du minuteur. Le bouton et la voix passent par ici.
+   L'affichage change tout de suite ; la notification se programme derrière. */
 function timerStart(){
   const t=timerState, slot=$("timerSlot"); if(!t || !slot || t.running) return;
-  if(t.done){ t.done=false; t.left=t.total; }
+  if(t.done) timerReset();
   t.running=true; t.fin=Date.now()+t.left*1000;
   const depart=t.fin;
   renderTimer(slot); tick(slot);
@@ -3781,6 +3922,11 @@ function timerPause(){
   t.running=false; clearTimeout(t.handle);
   if(t.pushId){ cancelTimerPush(t.pushId); t.pushId=null; }
   renderTimer(slot);
+}
+function timerReset(){
+  timerPause();                                  // annule aussi la notification programmée
+  const t=timerState, slot=$("timerSlot"); if(!t || !slot) return;
+  t.done=false; t.left=t.total; renderTimer(slot);
 }
 // Calé sur l'heure de fin : compter les secondes prenait du retard dès que le téléphone endormait la page.
 function tick(slot){
@@ -4188,6 +4334,7 @@ function applyLang(){
   set("exitCook","cookClose"); set("prevStep","prevBtn"); set("nextStep","nextBtn");
   try{ updateCollLabel(); }catch(e){}
   try{ refreshNotifStatus(); }catch(e){}
+  if(essaiActif){ renderEssai(); majEssaiCard(); }
   document.querySelectorAll(".lang-btn").forEach(b=>b.classList.toggle("active", b.dataset.lang===curLang));
   try{ refreshLocks(); }catch(e){}
 }
@@ -4292,6 +4439,7 @@ function ouvrirCompte(session){
   if(currentUserId!==session.user.id) allCache=[];
   currentUserId=session.user.id;
   currentUser=session.user.email;
+  quitterEssai();
   reprendrePrefs(currentUserId);
 }
 async function onSignedIn(session){
@@ -4302,6 +4450,7 @@ async function onSignedIn(session){
   maybeShowInstall();
   syncPremiumFromCloud();   // premium Stripe rattaché au compte (non bloquant)
   await loadRecipesFromDB(synchroniserPrefs());
+  if(reprendreRecetteEssai()) return;
   if(pendingPhotoId){ const id=pendingPhotoId; pendingPhotoId=null; openPhotoForRecipe(id); }
   else { restoreLastView(); }
 }
@@ -4345,28 +4494,344 @@ $("settingsBack").addEventListener("click",()=>show("home"));
 function isStandalone(){
   return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
 }
-function isIOS(){ return /iphone|ipad|ipod/i.test(navigator.userAgent); }
+// un iPad se présente comme un Mac ; seul l'écran tactile le trahit
+function isIPad(){ return /ipad/i.test(navigator.userAgent) || (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints>1); }
+function isIOS(){ return /iphone|ipod/i.test(navigator.userAgent) || isIPad(); }
+function isAndroid(){ return /android/i.test(navigator.userAgent); }
 // ---- installation sur l'écran d'accueil ----
 let deferredPrompt=null;
-window.addEventListener("beforeinstallprompt",(e)=>{ e.preventDefault(); deferredPrompt=e; maybeShowInstall(); });
-window.addEventListener("appinstalled",()=>{ const b=$("installBanner"); if(b) b.classList.add("hidden"); });
+window.addEventListener("beforeinstallprompt",(e)=>{
+  e.preventDefault(); deferredPrompt=e;
+  // Chrome ne propose l'installation que si l'appli n'est pas là : elle a pu être désinstallée depuis.
+  try{ localStorage.removeItem("mise_installee"); }catch(_){}
+  maybeShowInstall(); majEssaiCard();
+});
+window.addEventListener("appinstalled",()=>noterInstallee());
+function noterInstallee(){
+  try{ localStorage.setItem("mise_installee","1"); }catch(e){}
+  deferredPrompt=null;
+  const b=$("installBanner"); if(b) b.classList.add("hidden");
+  if(!$("installSheet").classList.contains("hidden")) fermerGuide();
+  majEssaiCard();
+}
+/* Déjà installée ? Dans l'appli, c'est certain. Dans Chrome Android, le
+   navigateur sait répondre (related_applications du manifeste). Safari, lui, ne
+   le dit jamais : sur iPhone, ouvert dans Safari, on ne peut pas savoir. */
+function estInstallee(){ return isStandalone() || lireLocal("mise_installee")==="1"; }
+if(isStandalone()){ try{ localStorage.setItem("mise_installee","1"); }catch(e){} }
+else if(navigator.getInstalledRelatedApps){
+  navigator.getInstalledRelatedApps().then(l=>{ if(l && l.length) noterInstallee(); }).catch(()=>{});
+}
+function installationPossible(){ return !estInstallee() && !!(deferredPrompt || isIOS() || isAndroid()); }
+async function lancerInstallation(){
+  if(!deferredPrompt){ ouvrirGuide(); return; }        // iPhone, ou Android sans invite native
+  const p=deferredPrompt; deferredPrompt=null;          // une invite ne sert qu'une fois
+  try{
+    p.prompt();
+    const c=await p.userChoice;
+    if(c && c.outcome==="accepted") noterInstallee();
+  }catch(e){}
+  maybeShowInstall(); majEssaiCard();
+}
 function installDismissed(){ try{ return localStorage.getItem("mise_install_dismissed")==="1"; }catch(e){ return false; } }
 function maybeShowInstall(){
   const b=$("installBanner"); if(!b) return;
-  if(isStandalone() || installDismissed()){ b.classList.add("hidden"); return; }
-  if(deferredPrompt || (isIOS() && !isStandalone())){ b.classList.remove("hidden"); }
+  b.classList.toggle("hidden", installDismissed() || estInstallee() || !(deferredPrompt || isIOS()));
 }
-$("installBtn").addEventListener("click", async ()=>{
-  if(deferredPrompt){
-    deferredPrompt.prompt();
-    try{ await deferredPrompt.userChoice; }catch(e){}
-    deferredPrompt=null; $("installBanner").classList.add("hidden");
-  } else {
-    $("installSheet").classList.remove("hidden"); syncBackTrap();   // iPhone / navigateurs sans prompt natif
-  }
-});
+$("installBtn").addEventListener("click", lancerInstallation);
 $("installClose").addEventListener("click",()=>{ try{ localStorage.setItem("mise_install_dismissed","1"); }catch(e){} $("installBanner").classList.add("hidden"); });
-$("installSheetClose").addEventListener("click",()=>{ $("installSheet").classList.add("hidden"); syncBackTrap(); });
+
+// ---- guide d'installation animé ----
+const IC={
+  partager:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M8 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2"/></svg>',
+  points:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="19" cy="12" r="2.1"/></svg>',
+  menu:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="12" cy="19" r="2.1"/></svg>',
+  traits:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>',
+  gauche:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+  livre:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5zM12 6v13"/></svg>',
+  fleche:'<svg viewBox="0 0 40 46" aria-hidden="true"><path d="M14 3h12v21h11L20 44 3 24h11z" fill="currentColor" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg>',
+};
+function fleche(haut){ return `<span class="fleche${haut?" haut":""}" aria-hidden="true">${IC.fleche}</span>`; }
+const MOINS_DE_MOUVEMENT=window.matchMedia("(prefers-reduced-motion: reduce)");
+
+/* Où est le bouton ? Safari iPhone : Partager au centre de la barre du bas,
+   ou, dans la présentation compacte d'iOS 26, derrière ⋯ en bas à droite. Rien
+   ne permet à une page de savoir laquelle est active : on présélectionne selon
+   la version et on laisse les deux choix à l'écran. */
+function casInstallation(){
+  const ua=navigator.userAgent;
+  if(isIOS()){
+    if(isIPad() || /CriOS|EdgiOS/i.test(ua)) return "ios-haut";
+    if(/FxiOS|OPT\//i.test(ua)) return "ios-points";
+    const v=parseInt((ua.match(/Version\/(\d+)/)||[])[1]||"0",10);   // la version d'iOS, elle, est figée dans l'UA
+    return v>=26 ? "ios-points" : "ios-bas";
+  }
+  return /SamsungBrowser/i.test(ua) ? "samsung" : "android";
+}
+const FLECHE_DU_CAS={ "ios-bas":"bas-centre", "ios-points":"bas-droite", "ios-haut":"haut-droite", android:"haut-droite", samsung:"bas-droite" };
+// Une scène = une image de la démo ; `e` = l'étape qu'elle illustre.
+function scenesDuCas(cas){
+  const cible=(x,haut,cls)=>`<span class="cible ${cls||""}">${x}${fleche(haut)}</span>`;
+  const page=(h)=>`<div class="ig-page" style="padding-top:${h?58:18}px"><i style="width:45%;height:14px"></i><i></i><i style="width:85%"></i><i style="width:65%"></i></div>`;
+  const ligne=(x,ic,on,haut)=>`<div class="ig-ligne${on?" cible":""}"><span>${x}</span>${ic||""}${on?fleche(haut):""}</div>`;
+  const adr='<span class="ig-adr">mise.montappli.com</span>';
+  if(cas==="android" || cas==="samsung"){
+    const bas=cas==="samsung";
+    return [
+      { e:0, h:page(!bas)+(bas?`<div class="ig-barre b">${IC.gauche}${IC.livre}${cible(IC.traits)}</div>`:`<div class="ig-barre h">${adr}${cible(IC.menu,true)}</div>`) },
+      { e:1, h:page(!bas)+`<div class="ig-feuille menu ${bas?"b":"h"}">${ligne(t("dOnglet"))}${ligne(t("dHisto"))}${ligne(t("dInstApp"),IC.plus,true,!bas)}</div>` },
+      { e:2, h:page()+`<div class="ig-feuille"><div class="ig-appli" style="margin:0 0 30px"><img src="/icon-192.png" alt=""><b>mise.</b></div><div style="display:flex;justify-content:flex-end;gap:14px;align-items:center;color:var(--muted)">${t("dAnnuler")} ${cible(t("dInstaller"),false,"ig-ajouter")}</div></div>` },
+    ];
+  }
+  const liste={ e:1, h:page()+`<div class="ig-feuille">${ligne(t("dCopier"))}${ligne(t("dFavoris"))}${ligne(t("dEcran"),IC.plus,true)}</div>` };
+  const ajout={ e:2, h:`<div class="ig-feuille" style="top:14px"><div style="display:flex;justify-content:space-between;align-items:center;color:var(--muted)">${t("dAnnuler")}<b style="color:var(--ink)">${t("dEcran")}</b>${cible(t("dAjouter"),true,"ig-ajouter")}</div><div class="ig-appli" style="margin-top:46px"><img src="/icon-192.png" alt=""><div><b style="color:var(--ink)">mise.</b><br><span style="color:var(--muted)">mise.montappli.com</span></div></div></div>` };
+  if(cas==="ios-haut") return [{ e:0, h:page(true)+`<div class="ig-barre h">${adr}${cible(IC.partager,true)}</div>` }, liste, ajout];
+  if(cas==="ios-points") return [
+    { e:0, h:page()+`<div class="ig-barre b">${IC.gauche}${adr}${cible(IC.points)}</div>` },
+    { e:0, h:page()+`<div class="ig-feuille menu b">${ligne(t("dPartager"),IC.partager,true)}${ligne(t("dFavoris"))}${ligne(t("dOnglet"))}</div>` },
+    liste, ajout];
+  return [{ e:0, h:page()+`<div class="ig-barre b">${IC.gauche}<span style="transform:scaleX(-1)">${IC.gauche}</span>${cible(IC.partager)}${IC.livre}${IC.points}</div>` }, liste, ajout];
+}
+let igCas=null, igScene=0, igScenes=[], igMinuterie=null, igRetourFocus=null;
+function igEtapes(cas){
+  if(cas==="android"||cas==="samsung") return [t(cas==="samsung"?"igMS":"igM"), t("igMI"), t("igMV")];
+  return [cas==="ios-points" ? t("igPP")+" "+IC.partager : t("igP")+" "+IC.partager, t("igE")+" "+IC.plus, t("igA")];
+}
+function ouvrirGuide(){
+  if(estInstallee()) return;
+  igCas=casInstallation(); igRetourFocus=document.activeElement;
+  $("installSheet").classList.remove("hidden");
+  renderGuide(); syncBackTrap();
+  document.addEventListener("keydown", igClavier);
+  setTimeout(()=>{ try{ $("installSheetClose").focus({preventScroll:true}); }catch(e){} },40);
+}
+function fermerGuide(){
+  $("installSheet").classList.add("hidden"); $("installSheet").innerHTML="";
+  clearInterval(igMinuterie); document.removeEventListener("keydown", igClavier); syncBackTrap();
+  try{ igRetourFocus && igRetourFocus.focus(); }catch(e){} igRetourFocus=null;
+}
+function igClavier(e){
+  if(e.key==="Escape"){ e.preventDefault(); fermerGuide(); return; }
+  if(e.key!=="Tab") return;
+  const f=[...$("installSheet").querySelectorAll("button")]; if(!f.length) return;
+  const i=f.indexOf(document.activeElement);
+  if(e.shiftKey ? i<=0 : i===f.length-1 || i<0){ e.preventDefault(); f[e.shiftKey?f.length-1:0].focus(); }
+}
+function renderGuide(){
+  const box=$("installSheet"), pos=FLECHE_DU_CAS[igCas], haut=pos.startsWith("haut");
+  const deuxCas=igCas==="ios-bas"||igCas==="ios-points", ios=igCas.startsWith("ios");
+  box.classList.toggle("fl-haut",haut); box.classList.toggle("fl-bas",!haut);
+  box.innerHTML=`<div>
+    <h2 id="igTitre" class="mono" style="font-size:20px;font-weight:700;letter-spacing:-.02em;line-height:1.2;margin-bottom:10px">${t("igTitre")}</h2>
+    ${deuxCas?`<div class="ig-cas"><button data-cas="ios-bas" aria-label="${t("igCasP")} ${t("dPartager")}" aria-pressed="${igCas==="ios-bas"}">${t("igCasP")} ${IC.partager}</button><button data-cas="ios-points" aria-label="${t("igCasP")} ⋯" aria-pressed="${igCas==="ios-points"}">${t("igCasP")} ${IC.points}</button></div>`:""}
+    <div class="ig-demo" role="img" aria-label="${t("igDemo")}"><div id="igScene"></div></div>
+    <div>${igEtapes(igCas).map((x,i)=>`<button class="ig-etape" data-etape="${i}"><b class="n">${i+1}</b><span>${x}</span></button>`).join("")}</div>
+    <p style="font-size:13px;color:var(--muted);line-height:1.45;margin:8px 2px 12px">${t(ios?"igNote":"igNoteA")}</p>
+    <button id="installSheetClose" class="es-btn2">${t("igFermer")}</button>
+  </div><span class="fl-ecran ${pos}">${fleche(haut)}</span>`;
+  igScenes=scenesDuCas(igCas); montrerScene(0);
+  box.querySelectorAll("[data-cas]").forEach(b=>b.addEventListener("click",()=>{ igCas=b.dataset.cas; renderGuide(); const n=box.querySelector(`[data-cas="${igCas}"]`); if(n) n.focus({preventScroll:true}); }));
+  // toucher une étape la montre, et arrête la boucle : on lit à son rythme
+  box.querySelectorAll("[data-etape]").forEach(b=>b.addEventListener("click",()=>{ clearInterval(igMinuterie); montrerScene(igScenes.findIndex(x=>x.e===+b.dataset.etape)); }));
+  $("installSheetClose").addEventListener("click", fermerGuide);
+  clearInterval(igMinuterie);
+  if(!MOINS_DE_MOUVEMENT.matches) igMinuterie=setInterval(()=>montrerScene((igScene+1)%igScenes.length), 2300);
+}
+function montrerScene(i){
+  igScene=i; $("igScene").innerHTML=igScenes[i].h;
+  $("installSheet").querySelectorAll("[data-etape]").forEach(b=>{ if(+b.dataset.etape===igScenes[i].e) b.setAttribute("aria-current","step"); else b.removeAttribute("aria-current"); });
+}
+
+// ---- essai sans compte (/essai) : pour qui arrive de TikTok, Instagram ou YouTube ----
+const SUR_ESSAI=/^\/essai\/?$/.test(location.pathname);
+let essaiIci=false, essaiOccupe=false, installerPour=null;
+const ESSAI_CLE="mise_essai_recette", ESSAI_GARDE=30*24*3600*1000;
+
+/* Navigateur intégré : on y perd l'installation, et la mémoire n'y est pas celle
+   de Safari ou de Chrome. YouTube n'y figure pas : il ouvre une fenêtre Safari ou
+   Chrome véritable, que rien ne distingue. Position du bouton ⋯ : celle observée
+   le plus souvent, d'où le « Copier le lien » toujours présent. */
+function navigateurIntegre(){
+  const ua=navigator.userAgent;
+  if(/musical_ly|BytedanceWebview|TikTok|trill_/i.test(ua)) return { nom:"TikTok", pos:"haut-droite" };
+  if(/Instagram/i.test(ua)) return { nom:"Instagram", pos:"haut-droite" };
+  if(/FBAN|FBAV|FB_IAB|FBIOS/i.test(ua)) return { nom:/Messenger|MessengerForiOS|Orca/i.test(ua)?"Messenger":"Facebook", pos:isIOS()?"bas-droite":"haut-droite" };
+  if(/Snapchat|Pinterest|LinkedInApp|\bLine\/|; wv\)/i.test(ua)) return { nom:null, pos:"haut-droite" };
+  return null;
+}
+function idAppareil(){
+  let id=lireLocal("mise_appareil");
+  if(!/^[0-9a-f]{32}$/.test(id||"")){
+    id=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,"0")).join("");
+    try{ localStorage.setItem("mise_appareil",id); }catch(e){}
+  }
+  return id;
+}
+function lireRecetteEssai(){
+  try{ const d=JSON.parse(lireLocal(ESSAI_CLE)||"null"); return d && d.recette && d.recette.title && Date.now()-d.ts<ESSAI_GARDE ? d.recette : null; }catch(e){ return null; }
+}
+function garderRecetteEssai(r){ const c={...r}; delete c.original; try{ localStorage.setItem(ESSAI_CLE, JSON.stringify({ recette:c, ts:Date.now() })); }catch(e){} }
+
+function ouvrirEssai(){
+  essaiActif=true; document.body.classList.add("essai");
+  if(lireLocal("mise_lang")==null && /^en/i.test(navigator.language||"")){
+    // écrite sans date : le réglage d'un compte existant l'emportera
+    curLang="en"; try{ localStorage.setItem("mise_lang","en"); }catch(e){} applyLang();
+  }
+  renderEssai(); show("essai"); window.scrollTo(0,0);
+}
+function quitterAdresseEssai(){ try{ history.replaceState(history.state,"","/"); }catch(e){} }
+function quitterEssai(){
+  if(!essaiActif) return;
+  essaiActif=false; publicPreview=false; applyPublicMode(false);
+  document.body.classList.remove("essai"); quitterAdresseEssai();
+  $("essaiRetour").classList.add("hidden"); $("authIntro").textContent=t("authIntro");
+}
+const LOGO_ESSAI='<div class="mono" style="font-size:26px;font-weight:700;letter-spacing:-.02em">mise<span style="color:var(--accent)">.</span></div>';
+function renderEssai(){
+  const nav=!essaiIci && navigateurIntegre();
+  if(nav) renderEssaiIntegre(nav); else renderEssaiAccueil();
+}
+function renderEssaiIntegre(nav){
+  const ou=isIOS()?"Safari":"Chrome", haut=nav.pos.startsWith("haut");
+  $("essai").innerHTML=`<div class="plein ${haut?"fl-haut":"fl-bas"}"><div>
+    ${LOGO_ESSAI}
+    <h1 class="mono" style="font-size:27px;line-height:1.15;font-weight:700;letter-spacing:-.02em;margin:18px 0 8px">${t("navTitre")(ou)}</h1>
+    <p style="font-size:15px;color:var(--muted);line-height:1.5;margin-bottom:16px">${nav.nom?t("navIntro")(nav.nom):t("navIntroX")}</p>
+    <div class="es-carte" style="padding:8px;margin-bottom:16px">
+      <div class="ig-etape"><b class="n">1</b><span>${t("nav1")[nav.pos]}</span></div>
+      <div class="ig-etape"><b class="n">2</b><span>${t(isIOS()?"nav2ios":"nav2")}</span></div>
+    </div>
+    ${isAndroid()?`<a id="esChrome" class="es-btn press" style="display:block;text-align:center;text-decoration:none;margin-bottom:10px" href="${esc(lienChrome())}">${t("navChrome")}</a>`:""}
+    <button id="esCopier" class="${isAndroid()?"es-btn2":"es-btn"} press">${t("navCopie")}</button>
+    <p id="esCopieMsg" role="status" style="font-size:13px;color:var(--muted);line-height:1.45;margin-top:10px">${t("navSinon")+ou}.</p>
+    <button id="esIci" class="es-lien" style="display:block;margin:6px auto 0">${t("navIci")}</button>
+  </div><span class="fl-ecran ${nav.pos}">${fleche(haut)}</span></div>`;
+  $("esIci").addEventListener("click",()=>{ essaiIci=true; renderEssai(); });
+  $("esCopier").addEventListener("click",async()=>{
+    const lien=lienEssai();
+    if(await copierTexte(lien)) $("esCopieMsg").textContent=t("navCopieOk")+ou+".";
+    else $("esCopieMsg").innerHTML=`<input readonly value="${esc(lien)}" style="font-size:16px">`, $("esCopieMsg").firstChild.select();
+  });
+}
+function lienEssai(){ return location.origin+"/essai"+location.search; }
+function lienChrome(){ return "intent://"+location.host+"/essai"+location.search+"#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url="+encodeURIComponent(lienEssai())+";end"; }
+async function copierTexte(x){
+  try{ await navigator.clipboard.writeText(x); return true; }catch(e){}
+  // les fenêtres intégrées refusent souvent l'API moderne
+  const z=document.createElement("textarea"); z.value=x; z.readOnly=true; z.style.cssText="position:fixed;top:0;opacity:0;font-size:16px";
+  document.body.appendChild(z); z.select(); z.setSelectionRange(0,x.length);
+  let ok=false; try{ ok=document.execCommand("copy"); }catch(e){} z.remove(); return ok;
+}
+function renderEssaiAccueil(){
+  const fini=lireLocal("mise_essai_fait")==="1", gardee=lireRecetteEssai();
+  $("essai").innerHTML=`${LOGO_ESSAI}
+    <h1 class="mono" style="font-size:31px;line-height:1.12;font-weight:700;letter-spacing:-.03em;margin:34px 0 12px">${t("esTitre")}</h1>
+    <p style="font-size:16px;color:var(--muted);line-height:1.55;margin-bottom:26px">${t("esIntro")}</p>
+    <button id="esExemple" class="es-btn press">${t("esExemple")}</button>
+    <p style="font-size:13px;color:var(--muted);text-align:center;margin:9px 0 26px">${t("esExempleSous")}</p>
+    <div class="es-carte">${fini
+      ? `<div style="font-size:16px;font-weight:700;margin-bottom:4px">${t("esFini")}</div><p style="font-size:14px;color:var(--muted);line-height:1.45;margin-bottom:14px">${t("esFiniSous")}</p>
+         ${gardee?`<button id="esRevoir" class="es-btn2 press" style="margin-bottom:8px">${t("esRevoir")}</button>`:""}<button id="esCompte" class="es-btn press">${t("esCompte")}</button>`
+      : `<label for="esUrl" class="eyebrow" style="display:block;margin:0 0 10px">${t("esLienLbl")}</label>
+         <input id="esUrl" type="url" inputmode="url" autocomplete="off" autocapitalize="off" placeholder="${t("esLienPh")}" aria-describedby="esErr" style="margin-bottom:10px">
+         <p id="esErr" role="alert" class="hidden" style="font-size:14px;color:var(--ink);font-weight:600;line-height:1.45;margin-bottom:10px"></p>
+         <button id="esImporter" class="es-btn2 press" style="border-color:var(--accent)">${t("esImporter")}</button>
+         <p style="font-size:13px;color:var(--muted);text-align:center;margin-top:9px">${t("esOffert")}</p>`}
+    </div>
+    <button id="esDeja" class="es-lien" style="display:block;margin:16px auto 0">${t("esDeja")}</button>`;
+  $("esExemple").addEventListener("click",()=>montrerRecetteEssai(recetteExemple()));
+  $("esDeja").addEventListener("click",()=>compteDepuisEssai("login"));
+  if(fini){
+    $("esCompte").addEventListener("click",()=>compteDepuisEssai("signup", gardee));
+    if(gardee) $("esRevoir").addEventListener("click",()=>montrerRecetteEssai(gardee));
+  } else {
+    $("esImporter").addEventListener("click", importerEssai);
+    $("esUrl").addEventListener("keydown",e=>{ if(e.key==="Enter") importerEssai(); });
+  }
+}
+async function importerEssai(){
+  if(essaiOccupe) return;
+  const dire=(m)=>{ const e=$("esErr"); if(e){ e.textContent=m||""; e.classList.toggle("hidden",!m); } };
+  dire("");
+  const d=detectPlatform($("esUrl").value);
+  if(!d || d.platform==="Web"){ dire(t("esLienErr")); return; }
+  essaiOccupe=true; showLoadOverlay(true);
+  try{
+    const r=await callBackend({ essai:true, appareil:idAppareil(), url:d.url });
+    if(r && r.found){
+      r.platform=d.platform; r.sourceUrl=d.url; r._id="r"+Date.now(); r._lang=curLang;
+      try{ localStorage.setItem("mise_essai_fait","1"); }catch(e){}
+      garderRecetteEssai(r);              // tout de suite : un rechargement ne doit pas perdre le seul import offert
+      montrerRecetteEssai(r);
+    } else {
+      if(r && r.code==="essai_deja"){ try{ localStorage.setItem("mise_essai_fait","1"); }catch(e){} renderEssai(); }
+      else dire((r && r.error)||t("errNotFound"));
+    }
+  }catch(e){ dire(t("errServer")); }
+  finally{ essaiOccupe=false; showLoadOverlay(false); }
+}
+function montrerRecetteEssai(r){
+  publicPreview=true; applyPublicMode(true);
+  loadRecipe(JSON.parse(JSON.stringify(r)));
+}
+// `recette` : celle à retrouver dans le compte ; elle attend sur l'appareil jusqu'à la connexion.
+function compteDepuisEssai(mode, recette){
+  if(recette) garderRecetteEssai(recette);
+  authMode=mode; renderAuthMode();
+  $("authIntro").textContent=recette ? t("esAuthIntro")(recette.title) : t("authIntro");
+  const b=$("essaiRetour"); b.classList.remove("hidden"); b.textContent=recette ? t("esRetour") : "← mise.";
+  b.onclick=()=>{ b.classList.add("hidden"); if(recette && recipe) show("recipe"); else { renderEssai(); show("essai"); } };
+  $("authPwd").value=""; show("auth"); window.scrollTo(0,0);
+}
+/* Après la connexion : la recette d'essai entre dans le compte, enregistrée.
+   Elle passe par la file d'envoi, donc ne se perd pas si le réseau lâche ici. */
+function reprendreRecetteEssai(){
+  const r=lireRecetteEssai();
+  try{ localStorage.removeItem(ESSAI_CLE); }catch(e){}
+  if(!r) return false;
+  let e=allCache.find(x=>x._id===r._id);
+  if(!e){ addToHistory(r); e=allCache.find(x=>x._id===r._id); if(!e) return false; }
+  if(!e.saved){ e.saved=true; marquer(e,"saved"); }
+  installerPour=e._id;
+  renderList(); loadRecipe({...e});
+  if(!e.image) generatePhotoFor(e);
+  return true;
+}
+// La carte en tête de recette : « Garde-la » pendant l'essai, « Installer » une fois gardée.
+function majEssaiCard(){
+  const c=$("essaiCard"); if(!c) return;
+  const carte=(ti,de,bs)=>{
+    c.innerHTML=`<div class="es-t">${t(ti)}</div><div class="es-d">${t(de)}</div>`+bs.map(([l,cls],i)=>`<button class="${cls} press" data-i="${i}">${t(l)}</button>`).join("");
+    c.querySelectorAll("button").forEach((b,i)=>b.addEventListener("click",bs[i][2])); c.classList.remove("hidden");
+  };
+  if(essaiActif && recipe){
+    const bs=[["esGarderB","es-btn",()=>compteDepuisEssai("signup",recipe)]];
+    // Android : la mémoire de Chrome et celle de l'appli sont la même, on peut installer avant le compte.
+    if(deferredPrompt && !estInstallee()) bs.push(["esInstB2","es-btn2",()=>{ garderRecetteEssai(recipe); lancerInstallation(); }]);
+    carte("esGarderT","esGarderD",bs);
+  } else if(installerPour && recipe && recipe._id===installerPour && installationPossible()){
+    carte("esInstT","esInstD",[["esInstB","es-btn",lancerInstallation],["esPlusTard","es-btn2",()=>{ installerPour=null; majEssaiCard(); }]]);
+  } else { c.classList.add("hidden"); c.innerHTML=""; }
+}
+function recetteExemple(){
+  const en=curLang==="en", g=(fr,ang)=>en?ang:fr;
+  const ing=(n,a,u,c)=>({ name:n, amount:a, unit:u, category:c });
+  return { _id:"exemple-cookies", _lang:curLang, title:g("Cookies moelleux au chocolat","Soft chocolate chip cookies"), baseServings:12,
+    ingredients:[
+      ing(g("beurre mou","soft butter"),120,"g","Crémerie"), ing(g("sucre roux","brown sugar"),120,"g","Épicerie"), ing(g("œuf","egg"),1,null,"Frais"),
+      ing(g("farine","flour"),200,"g","Épicerie"), ing(g("levure chimique","baking powder"),1,g("c. à café","tsp"),"Épicerie"), ing(g("chocolat noir","dark chocolate"),150,"g","Épicerie"),
+    ],
+    steps:[
+      { title:g("Prépare le four","Heat the oven"), content:g("Préchauffe le four à 180 °C et couvre une plaque de papier cuisson.","Heat the oven to 180 °C and line a baking tray."), temp:180, mode:"four" },
+      { title:g("Fais la pâte","Make the dough"), content:g("Mélange le beurre mou et le sucre roux jusqu'à obtenir une crème. Ajoute l'œuf, puis la farine et la levure chimique.","Beat the soft butter and brown sugar until creamy. Add the egg, then the flour and baking powder.") },
+      { title:g("Ajoute le chocolat","Add the chocolate"), content:g("Coupe le chocolat noir en gros morceaux et incorpore-les à la pâte.","Chop the dark chocolate into chunks and fold them in.") },
+      { title:g("Laisse reposer","Let it rest"), content:g("Forme 12 boules et place-les au frais pour qu'elles s'étalent moins.","Roll 12 balls and chill them so they spread less."), timerSeconds:900 },
+      { title:g("Enfourne","Bake"), content:g("Fais cuire jusqu'à ce que les bords soient dorés et le centre encore mou.","Bake until the edges are golden and the centre is still soft."), timerSeconds:660, temp:180, mode:"four" },
+      { title:g("Déguste","Enjoy"), content:g("Laisse tiédir sur la plaque : les cookies durcissent en refroidissant.","Cool on the tray: the cookies firm up as they cool.") },
+    ] };
+}
 function refreshNotifStatus(){
   const s=$("notifStatus"); if(!s) return;
   if(!("Notification" in window)){ s.textContent=t("notifUnsupported"); return; }
@@ -4598,8 +5063,9 @@ handlePayReturn();   // retour éventuel de Stripe Checkout (indépendant de la 
     const ok=await openSharedRecipe(id);
     if(ok) return;                       // on reste sur l'aperçu public
   }
-  if(session){ await onSignedIn(session); }
-  else { showAuth(); }
+  if(session){ if(SUR_ESSAI) quitterAdresseEssai(); await onSignedIn(session); }
+  else if(SUR_ESSAI && !isStandalone()){ ouvrirEssai(); }
+  else { if(SUR_ESSAI) quitterAdresseEssai(); showAuth(); }
   /* Une fois la session tranchée : la recette venue de Kcalcul, s'il y en a
      une. Après, sinon l'écran d'authentification la recouvrirait. */
   if(session) setTimeout(ouvrirCreationEnAttente, 400);
