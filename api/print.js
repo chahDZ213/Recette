@@ -6,6 +6,7 @@
 //   POST ?action=order   → crée une session Stripe Checkout (commande client)
 // (L'upload du fichier STL reste séparé — api/print-upload.js — car il lit un flux binaire.)
 import { cors, getStripe, safeReturnUrl, withParams } from "./pay/_lib.js";
+import { secretOk } from "./_garde.js";
 import { DEFAULT_CONFIG, readConfig, writeConfig, sanitize } from "./pay/_config.js";
 
 const SHIP_COUNTRIES = ["FR", "BE", "CH", "LU", "MC", "DE", "ES", "IT", "NL", "PT", "AT", "IE"];
@@ -33,7 +34,7 @@ function adminGate(req) {
   const expected = process.env.EMPREINTE_ADMIN_TOKEN || "";
   if (!expected) return { code: 500, error: "Espace créateur non configuré (EMPREINTE_ADMIN_TOKEN manquant)" };
   const token = req.headers["x-admin-token"] || (req.query && req.query.token) || "";
-  if (token !== expected) return { code: 401, error: "Accès refusé" };
+  if (!secretOk(token, expected)) return { code: 401, error: "Accès refusé" };
   return null;
 }
 
@@ -91,12 +92,12 @@ async function handleOrder(req, res) {
   if (!stripe) return res.status(500).json({ error: "Paiement non configuré (STRIPE_SECRET_KEY manquante)" });
 
   const body = req.body || {};
-  const currency = (typeof body.currency === "string" && body.currency.length === 3) ? body.currency.toLowerCase() : "eur";
+  const currency = "eur";   // le barème est en euros : la devise du client changerait le prix
   const order = (body.order && typeof body.order === "object") ? body.order : {};
 
   const cfg = (await readConfig()) || DEFAULT_CONFIG;
-  const serverAmount = recomputeAmount(order, cfg);
-  const amount = serverAmount != null ? serverAmount : clampCents(body.amount);
+  // Jamais le montant envoyé par le client : sans filament connu, pas de commande.
+  const amount = recomputeAmount(order, cfg);
   if (amount == null) return res.status(400).json({ error: "Montant invalide" });
 
   const freeCents = Math.round((Number(cfg.freeShip) || 0) * 100);

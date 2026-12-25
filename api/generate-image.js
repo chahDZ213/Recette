@@ -1,13 +1,12 @@
 // api/generate-image.js — Génération d'une photo IA pour une recette (OpenAI Images) + upload Supabase Storage.
 // Reçoit { recipeId, title, imageQuery, ingredients }, renvoie { url } (URL publique Storage).
-// Protections : méthode POST, ALLOWED_ORIGINS, JWT Supabase obligatoire (l'upload se fait avec le JWT
+// Protections : méthode POST, ALLOWED_ORIGINS, plafonds par compte (_garde.js), JWT Supabase obligatoire (l'upload se fait avec le JWT
 // de l'utilisateur : les policies Storage garantissent qu'il n'écrit que dans gen/{son_uid}/).
 // La clé OpenAI ne vit que côté serveur. Modèle et qualité pilotés par IMAGE_MODEL / IMAGE_QUALITY.
 export const maxDuration = 60;
 
-const SB_URL = process.env.SUPABASE_URL || "https://hpejfttwocclmqdtdiok.supabase.co";
-// clé publishable (déjà publique dans le front) — sert uniquement d'apikey pour valider le JWT et uploader
-const SB_KEY = process.env.SUPABASE_ANON_KEY || "sb_publishable_vXQvAJWpR0kKwQ-Fo9aWLw__0x3B7k5";
+import { SB_URL, SB_ANON as SB_KEY, origineRefusee, utilisateur, estPremium, compter, rendre, messagePlafond } from "./_garde.js";
+
 const BUCKET = "recipe-images";
 
 async function openaiImage(prompt, model, quality) {
@@ -40,28 +39,11 @@ async function openaiImage(prompt, model, quality) {
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée" });
 
-  // origine autorisée (même logique que api/extract.js)
-  const allowed = (process.env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean);
-  if (allowed.length) {
-    const src = req.headers.origin || req.headers.referer || "";
-    if (src && !allowed.some((a) => src.startsWith(a))) {
-      return res.status(403).json({ error: "Origine non autorisée" });
-    }
-  }
+  if (origineRefusee(req)) return res.status(403).json({ error: "Origine non autorisée" });
 
-  // utilisateur connecté obligatoire : on valide le JWT Supabase auprès de l'API auth
+  // compte obligatoire ; le jeton sert aussi à l'envoi dans Storage
   const jwt = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
-  if (!jwt) return res.status(401).json({ error: "Connexion requise" });
-  let userId = null;
-  try {
-    const u = await fetch(SB_URL + "/auth/v1/user", {
-      headers: { apikey: SB_KEY, authorization: "Bearer " + jwt },
-    });
-    if (!u.ok) return res.status(401).json({ error: "Session invalide ou expirée" });
-    userId = (await u.json()).id;
-  } catch {
-    return res.status(401).json({ error: "Session invalide ou expirée" });
-  }
+  const userId = await utilisateur(req);
   if (!userId) return res.status(401).json({ error: "Session invalide ou expirée" });
 
   if (!process.env.OPENAI_API_KEY) {
@@ -78,6 +60,11 @@ export default async function handler(req, res) {
   if (!/^[a-zA-Z0-9-]{6,80}$/.test(recipeId)) return res.status(400).json({ error: "recipeId invalide" });
   if (!title) return res.status(400).json({ error: "titre manquant" });
 
+  const premium = await estPremium(userId);
+  const place = { type: "photo", userId, premium };
+  const motif = await compter(req, place);
+  if (motif) return res.status(429).json({ code: "plafond", motif, error: messagePlafond(motif, premium, body.lang === "en") });
+
   const model = process.env.IMAGE_MODEL || "gpt-image-2";
   const quality = process.env.IMAGE_QUALITY || "low";
   const prompt =
@@ -86,6 +73,7 @@ export default async function handler(req, res) {
     (ingredients.length ? `, featuring ${ingredients.join(", ")}` : "") +
     ". Natural light, appetizing plating on a beautiful dish, realistic, shallow depth of field, premium but authentic home-cooked look. No text, no hands, no people.";
 
+  let facturee = false;
   try {
     // 1 retry sur erreur transitoire (429 / 5xx)
     let img;
@@ -98,6 +86,8 @@ export default async function handler(req, res) {
       } else throw e;
     }
 
+    facturee = true;
+
     // upload Storage avec le JWT de l'utilisateur (policies : uniquement gen/{son_uid}/…)
     const path = `gen/${userId}/${recipeId}/${Date.now()}.webp`;
     const up = await fetch(`${SB_URL}/storage/v1/object/${BUCKET}/${path}`, {
@@ -106,17 +96,17 @@ export default async function handler(req, res) {
       body: img.buf,
     });
     if (!up.ok) {
-      const t = (await up.text()).slice(0, 300);
-      return res.status(502).json({ error: "Échec de la sauvegarde de l'image", detail: t });
+      console.error("photo: Storage", up.status, (await up.text()).slice(0, 300));
+      return res.status(502).json({ error: "Échec de la sauvegarde de l'image" });
     }
     return res.status(200).json({
       url: `${SB_URL}/storage/v1/object/public/${BUCKET}/${path}`,
-      model,
-      quality,
-      usage: img.usage,
     });
   } catch (e) {
-    if (e.status === 429) return res.status(429).json({ error: "Quota d'images atteint, réessaie dans un instant" });
-    return res.status(502).json({ error: "La génération d'image a échoué", detail: String(e.body || e.message || e).slice(0, 300) });
+    console.error("photo:", e.status || "", String(e.body || e.message || e).slice(0, 300));   // au journal, pas au client
+    if (!facturee) await rendre(req, place);
+    // 422 : refusée par le modèle, inutile de redemander la même
+    if (e.status === 400) return res.status(422).json({ error: "Cette photo ne peut pas être générée" });
+    return res.status(503).json({ error: "La génération d'image a échoué, réessaie dans un instant" });
   }
 }

@@ -5,7 +5,7 @@
 //                customer.subscription.updated, customer.subscription.deleted
 // puis coller le secret (whsec_…) dans STRIPE_WEBHOOK_SECRET (Vercel).
 // La signature exige le corps BRUT → bodyParser désactivé.
-import { cors, getStripe, setMisePremium } from "./_lib.js";
+import { cors, getStripe, synchroniserAbonnement } from "./_lib.js";
 
 export const config = { api: { bodyParser: false } };
 
@@ -43,74 +43,31 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "Signature invalide" });
   }
 
-  /* Idempotence. Stripe rejoue le même événement : chaque branche ci-dessous
-     écrit un ÉTAT absolu (active vrai ou faux) par un upsert, jamais un
-     incrément — rejouer un événement redonne donc exactement le même
-     résultat. Le garde ci-dessous évite seulement le travail inutile quand
-     le rejeu retombe sur une instance déjà chaude. */
+  /* Idempotence : on n'écrit jamais qu'un ÉTAT, relu chez Stripe à l'instant.
+     Rejouer un événement, ou les recevoir dans le désordre, donne donc le même
+     résultat. `seen` n'évite que le travail inutile. */
   if (seen.has(event.id)) return res.status(200).json({ received: true, duplicate: true });
-  remember(event.id);
 
   try {
+    const o = event.data.object;
+    const id = (v) => (typeof v === "string" ? v : (v && v.id) || null);
+    let sub = null, extra;
     if (event.type === "checkout.session.completed") {
-      const s = event.data.object;
-      const md = s.metadata || {};
-      if (md.app === "mise" && md.userId && (s.payment_status === "paid" || s.payment_status === "no_payment_required")) {
-        await setMisePremium(md.userId, {
-          active: true, plan: md.plan || null,
-          stripe_session_id: s.id,
-          stripe_customer_id: typeof s.customer === "string" ? s.customer : null,
-        });
-      }
-    } else if (event.type === "invoice.paid") {
-      // Renouvellement réussi : on réactive (couvre le cas d'un compte suspendu
-      // après un échec, puis régularisé).
-      const inv = event.data.object;
-      const md = (inv.subscription_details && inv.subscription_details.metadata) || inv.metadata || {};
-      if (md.app === "mise" && md.userId) {
-        await setMisePremium(md.userId, {
-          active: true, plan: md.plan || null,
-          stripe_customer_id: typeof inv.customer === "string" ? inv.customer : null,
-        });
-      }
-    } else if (event.type === "invoice.payment_failed") {
-      /* Échec de paiement. Stripe relance plusieurs fois (Smart Retries) ; on
-         ne coupe l'accès qu'au moment où il abandonne, c'est-à-dire quand
-         l'abonnement n'est plus ni actif ni en période d'essai. */
-      const inv = event.data.object;
-      const md = (inv.subscription_details && inv.subscription_details.metadata) || inv.metadata || {};
-      if (md.app === "mise" && md.userId) {
-        let status = "";
-        try {
-          if (typeof inv.subscription === "string") {
-            status = (await stripe.subscriptions.retrieve(inv.subscription)).status || "";
-          }
-        } catch (e) { console.error("pay/webhook sub:", e && e.message); }
-        if (status && status !== "active" && status !== "trialing") {
-          await setMisePremium(md.userId, { active: false, plan: md.plan || null });
-        }
-      }
-    } else if (event.type === "customer.subscription.updated") {
-      // L'état de l'abonnement fait foi : pause, impayé définitif, reprise.
-      const sub = event.data.object;
-      const md = sub.metadata || {};
-      if (md.app === "mise" && md.userId) {
-        const live = sub.status === "active" || sub.status === "trialing";
-        await setMisePremium(md.userId, {
-          active: live, plan: md.plan || null,
-          stripe_customer_id: typeof sub.customer === "string" ? sub.customer : null,
-        });
-      }
-    } else if (event.type === "customer.subscription.deleted") {
-      const sub = event.data.object;
-      const md = sub.metadata || {};
-      if (md.app === "mise" && md.userId) {
-        await setMisePremium(md.userId, { active: false });
-      }
+      if (o.metadata && o.metadata.app === "mise") { sub = id(o.subscription); extra = { stripe_session_id: o.id }; }
+    } else if (event.type === "invoice.paid" || event.type === "invoice.payment_failed") {
+      // l'abonnement a changé de place dans la facture avec les versions récentes de l'API
+      const parent = o.parent && o.parent.subscription_details;
+      sub = id(o.subscription) || id(parent && parent.subscription);
+    } else if (event.type.startsWith("customer.subscription.")) {
+      if (o.metadata && o.metadata.app === "mise") sub = o.id;
     }
+    if (sub) await synchroniserAbonnement(stripe, sub, extra);
   } catch (e) {
-    // On loggue mais on répond 200 : Stripe rejouera sinon l'événement en boucle.
-    console.error("pay/webhook traitement:", e && e.message);
+    /* 500 : Stripe renverra l'événement, pendant trois jours. Répondre « reçu »
+       ici, c'était perdre l'activation de quelqu'un qui vient de payer. */
+    console.error("pay/webhook traitement:", event.type, e && e.message);
+    return res.status(500).json({ error: "Traitement à reprendre" });
   }
+  remember(event.id);
   return res.status(200).json({ received: true });
 }

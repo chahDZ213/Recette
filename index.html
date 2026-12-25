@@ -339,11 +339,8 @@
   .plein.fl-bas::after, .plein.fl-haut::after{ content:""; position:fixed; left:0; right:0; z-index:95; background:var(--paper); pointer-events:none; }
   .plein.fl-bas::after{ bottom:0; height:calc(76px + env(safe-area-inset-bottom)); }
   .plein.fl-haut::after{ top:0; height:calc(76px + env(safe-area-inset-top)); }
-  .ig-cas{ display:flex; gap:8px; margin-bottom:12px; }
-  .ig-cas button{ flex:1; min-height:44px; font-size:13px; font-weight:600; padding:8px; border-radius:12px; border:1.5px solid var(--line); background:transparent; color:var(--ink); display:flex; align-items:center; justify-content:center; gap:7px; }
-  .ig-cas button[aria-pressed=true]{ border-color:var(--accent); background:var(--cream); }
-  .ig-cas svg, .ig-etape svg{ width:18px; height:18px; vertical-align:-4px; }
   .plein > .ig-corps{ align-self:flex-start; min-height:100%; margin:0 auto; display:flex; flex-direction:column; }
+  .ig-etape svg{ width:18px; height:18px; vertical-align:-4px; }
   .ig-demo{ position:relative; width:100%; flex:1 0 210px; max-height:380px; border-radius:22px; border:5px solid var(--panel); background:var(--cream); overflow:hidden; margin:0 auto 12px; max-width:330px; font-size:11px; }
   [data-theme="dark"] .ig-demo{ border-color:var(--muted); }
   .ig-page{ position:absolute; inset:0; padding:16px 18px; }
@@ -1192,7 +1189,9 @@ function toast(msg){
   if(toastTimer) clearTimeout(toastTimer);
   toastTimer=setTimeout(()=>{ el.style.opacity="0"; }, 3200);
 }
-function esc(s){ return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+// Pour tout texte venu d'ailleurs, y compris dans un attribut : sans les guillemets,
+// une recette partagée piégée pouvait ajouter son propre code à une balise.
+function esc(s){ return (s==null?"":String(s)).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 
 // ---- aperçu lien ----
 $("url").addEventListener("input", ()=>{
@@ -1332,14 +1331,15 @@ const STR={
   esGarderT:"Garde-la sur ton téléphone", esGarderD:"Crée ton compte gratuit : cette recette y sera enregistrée.", esGarderB:"Garder cette recette",
   esInstT:"Recette gardée ✅", esInstD:"Mets mise. sur ton écran d'accueil pour la retrouver en un geste.", esInstB:"Installer", esInstB2:"Installer l'appli", esPlusTard:"Plus tard",
   esRetour:"← Revenir à la recette", esAuthIntro:(x)=>"« "+x+" » sera enregistrée dans ton compte.",
-  navTitre:(n)=>"Ouvre mise. dans "+n, navIntro:(a)=>a+" ouvre les liens dans sa propre fenêtre, où l'on ne peut rien installer.", navIntroX:"Tu es dans la fenêtre d'une autre appli, où l'on ne peut rien installer.",
+  navTitre:"Ouvre mise. dans ton navigateur", navIntro:(a)=>a+" ouvre les liens dans sa propre fenêtre, où l'on ne peut rien installer.", navIntroX:"Tu es dans la fenêtre d'une autre appli, où l'on ne peut rien installer.",
+  mdp8:"Mot de passe : 8 caractères minimum.",
   nav1:{"haut-droite":"Appuie sur <b>⋯</b> (ou <b>⋮</b>), en haut à droite","bas-droite":"Appuie sur <b>⋯</b>, en bas à droite"},
-  nav2:"Choisis <b>« Ouvrir dans le navigateur »</b>", nav2ios:"Choisis <b>« Ouvrir dans Safari »</b> ou <b>« dans le navigateur »</b>",
+  nav2:"Choisis <b>« Ouvrir dans un navigateur externe »</b>",
   navCopie:"Copier le lien", navCopieOk:"Lien copié ✅ Colle-le dans ", navSinon:"Pas de bouton ⋯ ? Copie le lien et colle-le dans ", navChrome:"Ouvrir dans Chrome", navIci:"Continuer ici quand même",
-  igTitre:"Mets mise. sur ton écran d'accueil", igCasP:"Je vois", igFermer:"Fermer",
+  igTitre:"Mets mise. sur ton écran d'accueil", igAutre:"Le bouton n'est pas là ?", igFermer:"Fermer",
   igP:"Appuie sur <b>Partager</b>", igE:"Choisis <b>« Sur l'écran d'accueil »</b>", igA:"Appuie sur <b>Ajouter</b>",
   igNote:"Ensuite, connecte-toi avec le même e‑mail.",
-  igFait:"C'est fait ! Ouvre <b>mise.</b> d'ici", igPlus:"Appuie sur <b>En voir plus</b>, ou fais défiler", igPage:"En bas, appuie sur les <b>trois traits</b>, à gauche de l'adresse", igPts:"En bas à droite, appuie sur <b>⋯</b>", igTraits:"les trois traits", igEtape:"Étape",
+  igFait:"C'est fait ! Ouvre <b>mise.</b> d'ici", igPlus:"Appuie sur <b>En voir plus</b>, ou fais défiler", igPage:"En bas, appuie sur les <b>trois traits</b>, à gauche de l'adresse", igPts:"En bas à droite, appuie sur <b>⋯</b>", igEtape:"Étape",
   igM:"Ouvre le menu <b>⋮</b> du navigateur", igMS:"Ouvre le menu <b>≡</b> du navigateur", igMI:"Choisis <b>« Installer l'application »</b> ou <b>« Ajouter à l'écran d'accueil »</b>", igMV:"Appuie sur <b>Installer</b>",
   igNoteA:"Les mots peuvent changer un peu selon ton navigateur.",
   dPartager:"Partager", dAnnuler:"Annuler", dInstaller:"Installer", dInstApp:"Installer l'application", dOnglet:"Nouvel onglet", dHisto:"Historique",
@@ -1504,14 +1504,15 @@ const STR={
   esGarderT:"Keep it on your phone", esGarderD:"Create your free account and this recipe will be saved to it.", esGarderB:"Keep this recipe",
   esInstT:"Recipe saved ✅", esInstD:"Put mise. on your home screen to find it in one tap.", esInstB:"Install", esInstB2:"Install the app", esPlusTard:"Later",
   esRetour:"← Back to the recipe", esAuthIntro:(x)=>"“"+x+"” will be saved to your account.",
-  navTitre:(n)=>"Open mise. in "+n, navIntro:(a)=>a+" opens links in its own window, where nothing can be installed.", navIntroX:"You're in another app's window, where nothing can be installed.",
+  navTitre:"Open mise. in your browser", navIntro:(a)=>a+" opens links in its own window, where nothing can be installed.", navIntroX:"You're in another app's window, where nothing can be installed.",
+  mdp8:"Password: at least 8 characters.",
   nav1:{"haut-droite":"Tap <b>⋯</b> (or <b>⋮</b>), top right","bas-droite":"Tap <b>⋯</b>, bottom right"},
-  nav2:"Choose <b>“Open in browser”</b>", nav2ios:"Choose <b>“Open in Safari”</b> or <b>“in browser”</b>",
+  nav2:"Choose <b>“Open in external browser”</b>",
   navCopie:"Copy the link", navCopieOk:"Link copied ✅ Paste it in ", navSinon:"No ⋯ button? Copy the link and paste it in ", navChrome:"Open in Chrome", navIci:"Continue here anyway",
-  igTitre:"Put mise. on your home screen", igCasP:"I see", igFermer:"Close",
+  igTitre:"Put mise. on your home screen", igAutre:"Button not there?", igFermer:"Close",
   igP:"Tap <b>Share</b>", igE:"Choose <b>“Add to Home Screen”</b>", igA:"Tap <b>Add</b>",
   igNote:"Then sign in with the same email.",
-  igFait:"Done! Open <b>mise.</b> from here", igPlus:"Tap <b>View More</b>, or scroll down", igPage:"At the bottom, tap the <b>three lines</b>, left of the address", igPts:"Bottom right, tap <b>⋯</b>", igTraits:"the three lines", igEtape:"Step",
+  igFait:"Done! Open <b>mise.</b> from here", igPlus:"Tap <b>View More</b>, or scroll down", igPage:"At the bottom, tap the <b>three lines</b>, left of the address", igPts:"Bottom right, tap <b>⋯</b>", igEtape:"Step",
   igM:"Open the browser's <b>⋮</b> menu", igMS:"Open the browser's <b>≡</b> menu", igMI:"Choose <b>“Install app”</b> or <b>“Add to Home screen”</b>", igMV:"Tap <b>Install</b>",
   igNoteA:"The wording may vary a little with your browser.",
   dPartager:"Share", dAnnuler:"Cancel", dInstaller:"Install", dInstApp:"Install app", dOnglet:"New tab", dHisto:"History",
@@ -1867,7 +1868,7 @@ async function generateIdea(idea, ing){
   const prompt=t("ideaGenPrompt")(idea.title||"", ing, ideaQuick, ideaCheap);
   showLoadOverlay(true, CREATE_STEPS);
   let ok=null, err=null;
-  try{ const r=await callBackend({text:prompt}); if(!r.found) err=r.error||t("genFail"); else ok=r; }catch(e){ err=t("serverFail"); }
+  try{ const r=await callBackend({text:prompt, create:true}); if(!r.found) err=r.error||t("genFail"); else ok=r; }catch(e){ err=t("serverFail"); }
   if(ok){ await addToHistory(ok); loadRecipe(ok); generatePhotoFor(ok); }
   showLoadOverlay(false);
   if(err) setIdeaMsg(err);
@@ -1963,7 +1964,7 @@ function loadRecipe(r){
   closeMoreMenu();
   if(!recipe.original){ recipe.original = JSON.parse(JSON.stringify(recipe.ingredients||[])); }
   $("rTitle").textContent=r.title;
-  if(r.platform){ const b=platBadge(r.platform); $("rPlatform").innerHTML=`<span class="hero-plat-badge" style="background:${b.bg}">${b.svg}</span>${r.platform}`; }
+  if(r.platform){ const b=platBadge(r.platform); $("rPlatform").innerHTML=`<span class="hero-plat-badge" style="background:${b.bg}">${b.svg}</span>${esc(r.platform)}`; }
   else { $("rPlatform").innerHTML=""; }
   $("servings").textContent=servings;
   $("servLabel").textContent=servings>1?t("servMany"):t("servOne");
@@ -2446,7 +2447,7 @@ $("exportDataBtn").addEventListener("click", async ()=>{
     let recipes=[], shares=[], contenus=[];
     if(sb && currentUserId){
       try{ const r=await sb.from("recipes").select("*").eq("user_id",currentUserId); recipes=r.data||[]; }catch(e){}
-      try{ const s=await sb.from("shares").select("*").eq("user_id",currentUserId); shares=s.data||[]; }catch(e){}
+      try{ const s=await sb.from("shares").select("*").eq("owner_id",currentUserId); shares=s.data||[]; }catch(e){}
       try{ const c=await sb.from("mise_prefs").select("*").eq("user_id",currentUserId); contenus=c.data||[]; }catch(e){}
     }
     const dump={
@@ -2616,8 +2617,9 @@ async function persistRecipeChange(){
 // ---- traduction automatique de toutes les recettes (au changement de langue) ----
 // couvre TOUT allCache : recettes enregistrées, favoris ET historique.
 let transAllBusy=false;
+let transPause=0;   // plafond atteint : on ne redemande pas en boucle
 async function translateAllRecipes(){
-  if(transAllBusy) return;
+  if(transAllBusy || Date.now()<transPause) return;
   if(!allCache || !allCache.length) return;
   const targetLang=curLang;
   // toutes les recettes pas encore dans la langue cible (_lang absent = jamais traduite)
@@ -2643,7 +2645,7 @@ async function translateAllRecipes(){
           }
           done++;
           renderList(); // la liste se met à jour en direct, recette par recette
-        } else fail++;
+        } else { fail++; if(r && r.code==="plafond"){ transPause=Date.now()+6*3600e3; break; } }
       }catch(e){ fail++; }
       toast(t("transAllProg")(done+fail, targets.length));
     }
@@ -2802,7 +2804,7 @@ $("photoInput").addEventListener("change", async (e)=>{
 });
 $("photoRemove").addEventListener("click", async ()=>{
   if(!recipe) return;
-  recipe.image=null; recipe.imageSource=null; applyHeroPhoto();
+  recipe.image=null; recipe.imageSource="aucune"; applyHeroPhoto();      // choix de la personne : pas de photo automatique
   await persistRecipeChange();
 });
 $("genPhotoBtn").addEventListener("click", async ()=>{
@@ -2810,8 +2812,9 @@ $("genPhotoBtn").addEventListener("click", async ()=>{
   if(imageSourceOf(recipe)==="user"){ toast(t("genPhotoUser")); return; }   // la photo perso reste
   if(genPending.has(recipe._id)) return;
   toast(t("genPhotoStarted"));
+  photoEchec=null;
   const ok=await generatePhotoFor(recipe, true);                            // régénération manuelle explicite
-  toast(ok ? t("genPhotoDone") : t("genPhotoFail"));
+  toast(ok ? t("genPhotoDone") : (photoEchec && photoEchec.plafond) || t("genPhotoFail"));
 });
 $("editIngBtn").addEventListener("click", ()=>{ if(recipe){ fillEditFrom(recipe.ingredients); $("editIng").classList.remove("hidden"); } });
 $("editIngBack").addEventListener("click", ()=>$("editIng").classList.add("hidden"));
@@ -3230,6 +3233,7 @@ async function loadRecipesFromDB(prefs){
   // les recettes qui ne sont pas dans la langue de l'app sont traduites automatiquement,
   // même sans changement de langue (ex: recette anglaise alors que l'app est déjà en français).
   // Jamais sur la copie locale : la traduction serait refaite — donc repayée.
+  if(cloudFiable) prevoirPhotos(1500);
   if(cloudFiable && await prefs && no===chargementNo && uid===currentUserId) translateAllRecipes();
 }
 
@@ -3240,6 +3244,7 @@ function rattraper(){
   viderAttente();
   const prefs=synchroniserPrefs();
   if(etatChargement==="echec") loadRecipesFromDB(prefs);
+  else prevoirPhotos(1500);
 }
 window.addEventListener("online", rattraper);
 document.addEventListener("visibilitychange", ()=>{
@@ -3286,9 +3291,12 @@ async function generatePhotoFor(entry, force){
     const ings=(entry.ingredients||[]).slice(0,5).map(i=>i&&i.name).filter(Boolean);
     const r=await fetch("/api/generate-image",{ method:"POST",
       headers:{ "content-type":"application/json", authorization:"Bearer "+jwt },
-      body:JSON.stringify({ recipeId:entry._id, title:entry.title||"", imageQuery:entry.imageQuery||"", ingredients:ings }) });
+      body:JSON.stringify({ recipeId:entry._id, title:entry.title||"", imageQuery:entry.imageQuery||"", ingredients:ings, lang:curLang }) });
     const d=await r.json().catch(()=>null);
-    if(!r.ok || !d || !d.url) return false;
+    if(!r.ok || !d || !d.url){
+      photoEchec={ statut:r.status, plafond:r.status===429 && d && d.code==="plafond" ? d.error : null };
+      return false;
+    }
     // met à jour l'entrée du cache ET la recette ouverte, puis persiste dans Supabase
     const live=allCache.find(x=>x._id===entry._id) || entry;
     entry.image=d.url; entry.imageSource="ai";
@@ -3298,8 +3306,42 @@ async function generatePhotoFor(entry, force){
     renderList();
     return true;
   }catch(e){ return false; }
-  finally{ genPending.delete(entry._id); updateGenBadge(); try{ renderList(); renderHomeRecent(); }catch(e){} }
+  finally{ genPending.delete(entry._id); if(photosManquantes().some(x=>x._id===entry._id)) prevoirPhotos(8000); updateGenBadge(); try{ renderList(); renderHomeRecent(); }catch(e){} }
 }
+/* Aucune recette ne reste sans photo : si la génération a échoué, si l'appli a été
+   fermée pendant ou si le réseau a coupé, on la refait sans rien demander.
+   Récentes seulement (les anciennes ont leur bouton dans Réglages), une à la
+   fois, et cinq essais au plus par recette. */
+const PHOTO_ESSAIS="mise_photo_essais", PHOTO_JOURS=14;
+let photoEchec=null, photosBusy=false, photoMinuterie=null, photoPause=0;
+function lireEssaisPhoto(){ try{ const o=JSON.parse(lireLocal(PHOTO_ESSAIS)||"{}"); return o&&typeof o==="object"?o:{}; }catch(e){ return {}; } }
+function photosManquantes(){
+  const essais=lireEssaisPhoto(), depuis=Date.now()-PHOTO_JOURS*864e5;
+  return (allCache||[]).filter(r=>r._id && r.title && !r.image && !r.imageSource && !r._sansPhoto && (r._ts||0)>depuis
+    && !genPending.has(r._id) && (essais[r._id]||0)<5);
+}
+async function rattraperPhotos(){
+  if(photosBusy || !currentUserId || !cloudFiable || Date.now()<photoPause || document.visibilityState==="hidden") return;
+  photosBusy=true; clearTimeout(photoMinuterie);
+  const uid=currentUserId; let rate=false;
+  try{
+    for(const r of photosManquantes().slice(0,6)){
+      if(uid!==currentUserId) return;
+      photoEchec=null;
+      if(await generatePhotoFor(r)) continue;
+      const e=photoEchec, essais=lireEssaisPhoto();
+      if(e && e.plafond){ photoPause=Date.now()+3600e3; return; }        // la limite se libère toute seule
+      if(e && (e.statut===401 || e.statut===403)) return;                 // rien à voir avec la recette
+      essais[r._id]=e && (e.statut===400||e.statut===422) ? 5 : (essais[r._id]||0)+(e?1:0);   // hors ligne : ne compte pas
+      try{ localStorage.setItem(PHOTO_ESSAIS, JSON.stringify(Object.fromEntries(Object.entries(essais).slice(-100)))); }catch(x){}
+      rate=true; break;
+    }
+  } finally {
+    photosBusy=false;
+    if(rate) prevoirPhotos(30000);
+  }
+}
+function prevoirPhotos(delai){ clearTimeout(photoMinuterie); photoMinuterie=setTimeout(rattraperPhotos, delai); }
 function updateGenBadge(){
   const b=$("heroGenBadge"); if(!b) return;
   b.classList.toggle("hidden", !(recipe && recipe._id && genPending.has(recipe._id)));
@@ -4407,7 +4449,7 @@ $("forgotSend").addEventListener("click", async ()=>{
 $("resetSave").addEventListener("click", async ()=>{
   const pw=$("resetPw").value||"";
   const msg=$("resetMsg");
-  if(pw.length<6){ msg.textContent="Mot de passe : 6 caractères minimum."; msg.classList.remove("hidden"); return; }
+  if(pw.length<8){ msg.textContent=t("mdp8"); msg.classList.remove("hidden"); return; }
   if(!sb) return;
   try{
     const { error } = await sb.auth.updateUser({ password: pw });
@@ -4429,7 +4471,7 @@ async function doAuth(){
   const email=($("authEmail").value||"").trim().toLowerCase();
   const pwd=$("authPwd").value||"";
   if(!/.+@.+\..+/.test(email)){ setAuthError("Entre un email valide."); return; }
-  if(pwd.length<6){ setAuthError("Mot de passe : 6 caractères minimum."); return; }
+  if(pwd.length<(authMode==="signup"?8:1)){ setAuthError(t("mdp8")); return; }   // les anciens comptes en ont parfois 6
   if(!sb){ setAuthError("Connexion au serveur impossible. Réessaie."); return; }
   authBusy=true; const btn=$("authSubmit"); const label=btn.textContent; btn.textContent="…"; setAuthError("");
   try{
@@ -4453,7 +4495,7 @@ function traduitErreur(m){
   if(m.includes("already registered")||m.includes("already been registered")) return "Ce compte existe déjà — connecte-toi.";
   if(m.includes("invalid login")) return "Email ou mot de passe incorrect.";
   if(m.includes("email not confirmed")) return "Confirme ton email avant de te connecter.";
-  if(m.includes("password")) return "Mot de passe : 6 caractères minimum.";
+  if(m.includes("password")) return t("mdp8");
   return "Vérifie ton email et ton mot de passe.";
 }
 function ouvrirCompte(session){
@@ -4579,8 +4621,8 @@ const MOINS_DE_MOUVEMENT=window.matchMedia("(prefers-reduced-motion: reduce)");
 /* Où est le bouton ? Chrome iPhone : Partager en haut à gauche. Safari : selon la
    version et le réglage, Partager en bas au centre, derrière ⋯ en bas à droite, ou
    dans le menu de la page (les trois traits, à gauche de l'adresse). Une page ne
-   peut pas savoir laquelle est active : on présélectionne selon la version et on
-   laisse les trois choix à l'écran. */
+   voit pas ce réglage : on montre celui que la version de Safari pose d'office,
+   et « Le bouton n'est pas là ? » passe au suivant. */
 function casInstallation(){
   const ua=navigator.userAgent;
   if(isIOS()){
@@ -4593,6 +4635,7 @@ function casInstallation(){
   }
   return /SamsungBrowser/i.test(ua) ? "samsung" : "android";
 }
+const SAFARI=["ios-page","ios-points","ios-bas"];
 const FLECHE_DU_CAS={ "ios-bas":"bas-centre", "ios-points":"bas-droite", "ios-haut":"haut-droite", "ios-page":"bas-page", "ios-chrome":"haut-gauche", android:"haut-droite", samsung:"bas-droite" };
 // Une scène = une étape : une capture (`f`) ou un petit dessin (`h`), et sa consigne.
 function scenesDuCas(cas){
@@ -4645,22 +4688,22 @@ function igClavier(e){
 }
 function renderGuide(){
   const box=$("installSheet"), pos=FLECHE_DU_CAS[igCas], haut=pos.startsWith("haut");
-  const ios=igCas.startsWith("ios"), CHOIX=[["ios-page",IC.traits,t("igTraits")],["ios-bas",IC.partager,t("dPartager")],["ios-points",IC.points,"⋯"]];
-  const choix=CHOIX.some(c=>c[0]===igCas);
+  const ios=igCas.startsWith("ios");
   box.classList.toggle("fl-haut",haut); box.classList.toggle("fl-bas",!haut);
   igScenes=scenesDuCas(igCas);
   igScenes.forEach(x=>{ if(x.f){ const i=new Image(); i.src=x.f; } });      // toutes prêtes avant leur tour
   box.innerHTML=`<div class="ig-corps">
     <h2 id="igTitre" class="mono" style="font-size:20px;font-weight:700;letter-spacing:-.02em;line-height:1.2;margin-bottom:10px">${t("igTitre")}</h2>
-    ${choix?`<div class="ig-cas">${CHOIX.map(([c,ic,nom])=>`<button data-cas="${c}" aria-label="${t("igCasP")} ${nom}" aria-pressed="${igCas===c}">${t("igCasP")} ${ic}</button>`).join("")}</div>`:""}
     <div id="igScene" class="ig-demo${ios?" photo":""}" role="img" aria-label="${t("igDemo")}"></div>
     <p id="igLegende" class="ig-legende"></p>
     <div class="ig-puces">${igScenes.map((x,i)=>`<button data-etape="${i}" aria-label="${t("igEtape")} ${i+1}"><b>${i+1}</b></button>`).join("")}</div>
     <p style="font-size:13px;color:var(--muted);line-height:1.4;text-align:center;margin:2px 2px 10px">${t(ios?"igNote":"igNoteA")}</p>
     <button id="installSheetClose" class="es-btn2">${t("igFermer")}</button>
+    ${SAFARI.includes(igCas)?`<button id="igAutre" class="es-lien" style="display:block;margin:4px auto 0;font-size:13px">${t("igAutre")}</button>`:""}
   </div><span class="fl-ecran ${pos}">${fleche(haut)}</span>`;
   montrerScene(0);
-  box.querySelectorAll("[data-cas]").forEach(b=>b.addEventListener("click",()=>{ igCas=b.dataset.cas; renderGuide(); const n=box.querySelector(`[data-cas="${igCas}"]`); if(n) n.focus({preventScroll:true}); }));
+  const autre=$("igAutre");
+  if(autre) autre.addEventListener("click",()=>{ igCas=SAFARI[(SAFARI.indexOf(igCas)+1)%SAFARI.length]; renderGuide(); $("igAutre").focus({preventScroll:true}); });
   // toucher une étape la montre, et arrête la boucle : on lit à son rythme
   box.querySelectorAll("[data-etape]").forEach(b=>b.addEventListener("click",()=>{ clearInterval(igMinuterie); montrerScene(+b.dataset.etape); }));
   $("installSheetClose").addEventListener("click", fermerGuide);
@@ -4744,11 +4787,11 @@ function renderEssaiIntegre(nav){
   const ou=isIOS()?"Safari":"Chrome", haut=nav.pos.startsWith("haut");
   $("essai").innerHTML=`<div class="plein ${haut?"fl-haut":"fl-bas"}"><div>
     ${LOGO_ESSAI}
-    <h1 class="mono" style="font-size:27px;line-height:1.15;font-weight:700;letter-spacing:-.02em;margin:18px 0 8px">${t("navTitre")(ou)}</h1>
+    <h1 class="mono" style="font-size:27px;line-height:1.15;font-weight:700;letter-spacing:-.02em;margin:18px 0 8px">${t("navTitre")}</h1>
     <p style="font-size:15px;color:var(--muted);line-height:1.5;margin-bottom:16px">${nav.nom?t("navIntro")(nav.nom):t("navIntroX")}</p>
     <div class="es-carte" style="padding:8px;margin-bottom:16px">
       <div class="ig-etape"><b class="n">1</b><span>${t("nav1")[nav.pos]}</span></div>
-      <div class="ig-etape"><b class="n">2</b><span>${t(isIOS()?"nav2ios":"nav2")}</span></div>
+      <div class="ig-etape"><b class="n">2</b><span>${t("nav2")}</span></div>
     </div>
     ${isAndroid()?`<a id="esChrome" class="es-btn press" style="display:block;text-align:center;text-decoration:none;margin-bottom:10px" href="${esc(lienChrome())}">${t("navChrome")}</a>`:""}
     <button id="esCopier" class="${isAndroid()?"es-btn2":"es-btn"} press">${t("navCopie")}</button>
@@ -4910,7 +4953,7 @@ async function scheduleTimerPush(seconds){
   try{
     const sub=await ensurePushSubscription();
     if(!sub) return null;
-    const r=await fetch("/api/schedule-push",{method:"POST",headers:{"content-type":"application/json"},
+    const r=await fetch("/api/schedule-push",{method:"POST",headers:Object.assign({"content-type":"application/json"}, await authHeader()),
       body:JSON.stringify({ subscription:sub, delaySeconds:seconds, title:"mise.", body:t("timerPushBody"), recipeId:(recipe&&recipe._id)||null })});
     const d=await r.json(); return d.id||null;
   }catch(e){ return null; }
@@ -5018,14 +5061,31 @@ async function shareRecipeData(r){
   else { try{ await navigator.clipboard.writeText(url); alert("Lien copié ! Colle-le dans WhatsApp, Insta, SMS…"); }catch(e){ prompt("Copie ce lien :", url); } }
 }
 async function shareRecipe(){ await shareRecipeData(recipe); }
+/* Une recette partagée est écrite par un inconnu : on n'en garde que les champs
+   attendus, avec le type attendu. */
+function recettePartagee(d){
+  if(!d || typeof d!=="object" || !Array.isArray(d.ingredients) || !Array.isArray(d.steps)) return null;
+  const txt=(v,n)=>typeof v==="string"||typeof v==="number" ? String(v).slice(0,n) : "";
+  const nb=(v,max)=>{ const x=typeof v==="number"||typeof v==="string"&&v.trim() ? Number(v) : NaN; return Number.isFinite(x)&&x>=0&&x<=max ? x : null; };
+  const title=txt(d.title,200); if(!title) return null;
+  const img=typeof d.image==="string" && (/^https:\/\//i.test(d.image)||/^data:image\/(jpeg|png|webp);base64,/.test(d.image)) ? d.image : null;
+  return { title, baseServings:nb(d.baseServings,100)||4, image:img, platform:txt(d.platform,20)||null,
+    ...(img && ["user","ai"].includes(d.imageSource) ? { imageSource:d.imageSource } : {}),
+    ingredients:d.ingredients.slice(0,150).filter(i=>i&&typeof i==="object").map(i=>({ name:txt(i.name,200), amount:nb(i.amount,1e6), unit:txt(i.unit,40)||null, category:txt(i.category,40) })),
+    steps:d.steps.slice(0,80).filter(x=>x&&typeof x==="object").map(x=>({ title:txt(x.title,200), content:txt(x.content,4000), timerSeconds:nb(x.timerSeconds,604800), temp:nb(x.temp,1000), mode:txt(x.mode,30)||null })) };
+}
 async function openSharedRecipe(id){
   if(!sb) return false;
   try{
-    const { data, error } = await sb.from("shares").select("data").eq("id", id).single();
-    if(error || !data || !data.data) return false;
+    if(!/^[0-9a-f-]{36}$/i.test(id||"")) return false;
+    let r=await sb.rpc("mise_partage",{ p_id:id }), brut=r.data;
+    // tant que la migration 0003 n'est pas appliquée, la fonction n'existe pas
+    if(r.error){ r=await sb.from("shares").select("data").eq("id", id).single(); brut=r.data && r.data.data; }
+    const rec=recettePartagee(brut);
+    if(!rec) return false;
     try{ history.replaceState(null,"",location.pathname); }catch(e){}
     publicPreview=true;
-    loadRecipe({ ...(data.data) });
+    loadRecipe(rec);
     applyPublicMode(true);
     return true;
   }catch(e){ return false; }
@@ -5057,7 +5117,7 @@ if("serviceWorker" in navigator){
 }
 async function cancelTimerPush(id){
   if(!id) return;
-  try{ await fetch("/api/cancel-push",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id})}); }catch(e){}
+  try{ await fetch("/api/cancel-push",{method:"POST",headers:Object.assign({"content-type":"application/json"}, await authHeader()),body:JSON.stringify({id})}); }catch(e){}
 }
 $("notifBtn").addEventListener("click", async ()=>{
   const s=$("notifStatus");

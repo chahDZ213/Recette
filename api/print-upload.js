@@ -9,6 +9,7 @@
 //
 // Env : SUPABASE_URL (ou défaut mise.), SUPABASE_SERVICE_ROLE_KEY.
 import { SB_URL, cors } from "./pay/_lib.js";
+import { compter } from "./_garde.js";
 
 export const config = { api: { bodyParser: false } }; // on lit le flux binaire nous-mêmes
 
@@ -36,6 +37,8 @@ export default async function handler(req, res) {
 
   const svc = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
   if (!svc) return res.status(500).json({ error: "Stockage non configuré (SUPABASE_SERVICE_ROLE_KEY manquante)" });
+
+  if (await compter(req, { type: "fichier" })) return res.status(429).json({ error: "Trop de fichiers envoyés aujourd'hui." });
 
   let buf;
   try {

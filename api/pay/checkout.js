@@ -2,7 +2,8 @@
 // du catalogue (mise. / Kcalcul / Créno / ExaGe…). Reçoit { app, plan, returnUrl } et renvoie
 // { url, sessionId } : le client redirige l'utilisateur vers `url` (page Stripe hébergée).
 // Test (sk_test_) : carte 4242 4242 4242 4242. Live (sk_live_) : prix du catalogue Stripe.
-import { CATALOG, LIVE_MODE, cors, getStripe, safeReturnUrl, supabaseUserId, withParams } from "./_lib.js";
+import { createHash, randomUUID } from "node:crypto";
+import { CATALOG, LIVE_MODE, cors, getStripe, lirePremium, safeReturnUrl, supabaseUserId, withParams } from "./_lib.js";
 
 export default async function handler(req, res) {
   if (cors(req, res)) return;
@@ -22,6 +23,13 @@ export default async function handler(req, res) {
   if (product.requiresAuth) {
     userId = await supabaseUserId(req);
     if (!userId) return res.status(401).json({ error: "Connexion requise" });
+    // Déjà abonné : un second abonnement le ferait payer deux fois.
+    try {
+      const deja = await lirePremium(userId);
+      if (deja && deja.active && deja.stripe_customer_id && deja.plan !== "code") {
+        return res.status(409).json({ error: "Tu es déjà abonné à mise. premium. Ferme et rouvre l'application pour le retrouver." });
+      }
+    } catch (e) { console.error("pay/checkout premium:", e && e.message); }
   }
 
   const fallback = (process.env.PUBLIC_BASE_URL || "https://recette-xi.vercel.app").replace(/\/$/, "") + "/";
@@ -38,7 +46,9 @@ export default async function handler(req, res) {
   if (consentRequired && !(c.immediateAccess === true && c.withdrawalWaiver === true)) {
     return res.status(400).json({ error: "Les deux cases doivent être cochées pour continuer." });
   }
-  const consentAt = new Date().toISOString();
+  // À la minute : deux envois du même clic doivent être identiques (voir idempotencyKey).
+  const minute = new Date(); minute.setUTCSeconds(0, 0);
+  const consentAt = minute.toISOString();
 
   const metadata = {
     app, plan,
@@ -92,12 +102,15 @@ export default async function handler(req, res) {
     }, {
       /* Clé d'idempotence : un double-clic ou un renvoi réseau ne doit pas
          créer deux sessions de paiement. Même minute + même compte + même
-         produit = Stripe renvoie la session déjà créée. */
-      idempotencyKey: ["co", app, plan, userId || "anon", consentAt.slice(0, 16)].join(":"),
+         produit = Stripe renvoie la session déjà créée. Sans compte, on ne sait
+         pas distinguer deux acheteurs : clé unique, sinon le second recevrait
+         la page de paiement du premier. */
+      idempotencyKey: ["co", app, plan, userId || randomUUID(), consentAt.slice(0, 16),
+        createHash("sha256").update(returnUrl).digest("hex").slice(0, 12)].join(":"),
     });
     return res.status(200).json({ url: session.url, sessionId: session.id });
   } catch (e) {
     console.error("pay/checkout:", e && e.message);
-    return res.status(502).json({ error: "Création de la session Stripe impossible : " + ((e && e.message) || "erreur inconnue").slice(0, 200) });
+    return res.status(502).json({ error: "Le paiement est indisponible pour le moment. Réessaie dans une minute." });
   }
 }

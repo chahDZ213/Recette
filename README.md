@@ -121,7 +121,8 @@ mise/
 │  └─ cancel-push.js    ← Annule un push planifié
 ├─ supabase/
 │  ├─ 0001_mise_prefs.sql  ← Table des contenus rattachés au compte (RLS incluse)
-│  └─ 0002_mise_essais.sql ← Compteur des essais sans compte (/essai)
+│  ├─ 0002_mise_essais.sql ← Compteur des essais sans compte (/essai)
+│  └─ 0003_mise_plafonds.sql ← Plafonds d'utilisation, partages lisibles par leur lien seulement
 ├─ PROJECT_CONTEXT.md   ← Documentation de référence (architecture détaillée)
 └─ README.md            ← ce fichier
 ```
@@ -154,6 +155,8 @@ mise/
 | `YOUTUBE_API_KEY` | ⚙️ optionnel | YouTube Data API v3 (enrichit la description) |
 | `PEXELS_API_KEY` | ⚙️ optionnel | Photo de plat de secours si aucune og:image |
 | `ALLOWED_ORIGINS` | ⚙️ optionnel | Restreindre les origines autorisées à appeler l'API |
+| `MISE_PLAFOND_<TYPE>_GRATUIT` / `_PREMIUM` | ⚙️ optionnel | Plafonds « heure,24 h,30 jours » par compte, ex. `MISE_PLAFOND_RECETTE_GRATUIT=8,10,40`. Types et valeurs par défaut : `api/_garde.js` |
+| `MISE_PLAFOND_<TYPE>_TOTAL` / `_IP` | ⚙️ optionnel | Plafond par 24 h, tous comptes confondus / par adresse (comptes gratuits) |
 | `PREMIUM_CODES` | ⚙️ optionnel | Codes d'accès premium (séparés par des virgules) |
 
 4. **Deploy** — les pushs sur `main` déclenchent un redéploiement automatique.
@@ -204,6 +207,8 @@ Les contributions sont les bienvenues !
 - **Deux appareils ouverts en même temps** : courses, menu et réglages se resynchronisent au retour dans l'app ; les recettes ajoutées ailleurs n'apparaissent qu'au rechargement.
 - **`guide/`** : captures du guide d'installation iPhone, nettoyées (ni contacts ni applications). Les zones entourées sont données en pixels dans `scenesDuCas()` : changer une image oblige à revoir sa zone.
 - **Page `/essai`** (liens TikTok, Instagram, YouTube) : même `index.html`, servi par un `rewrite` de `vercel.json`. Recette d'exemple intégrée, puis un import offert par appareil. La limite est tenue côté serveur par `supabase/0002_mise_essais.sql`, **à appliquer avant la mise en ligne** : sans elle, l'import offert est refusé (l'exemple marche quand même). Plafonds réglables dans Vercel : `MISE_ESSAIS_IP` (5 par adresse et par 24 h) et `MISE_ESSAIS_JOUR` (150 par 24 h, tous visiteurs confondus).
+- **Plafonds** : tout appel payant passe d'abord par `compter()` (`api/_garde.js`), qui réserve en base (`mise_usage`). Sans la migration 0003, repli sur un compteur en mémoire, moins sûr : le journal le signale.
+- **Texte venu d'ailleurs** : toujours `esc()` avant un `innerHTML`, attributs compris ; une recette partagée passe par `recettePartagee()`.
 - **Tant que `supabase/0001_mise_prefs.sql` n'est pas appliqué**, courses et menu restent sur l'appareil : l'application le détecte (code `42P01`), le note une fois en console et continue sans erreur visible.
 
 ---

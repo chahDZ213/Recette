@@ -1,5 +1,6 @@
 // api/send-push.js — reçu par QStash après le délai : envoie la notification web push.
 import webpush from "web-push";
+import { abonnementPushSur, secretOk } from "./_garde.js";
 
 const VAPID_PUBLIC = process.env.VAPID_PUBLIC_KEY;
 const VAPID_PRIVATE = process.env.VAPID_PRIVATE_KEY;
@@ -13,8 +14,8 @@ export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).end();
   try {
     const { subscription, title, body, secret, recipeId } = req.body || {};
-    if (secret !== SEND_SECRET) return res.status(401).json({ error: "non autorisé" });
-    if (!subscription) return res.status(400).json({ error: "pas d'abonnement" });
+    if (!secretOk(secret, SEND_SECRET)) return res.status(401).json({ error: "non autorisé" });
+    if (!abonnementPushSur(subscription)) return res.status(400).json({ error: "pas d'abonnement" });
 
     const url = recipeId ? ("/?photo=" + encodeURIComponent(recipeId)) : "/";
     await webpush.sendNotification(

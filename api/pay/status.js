@@ -12,7 +12,7 @@
 //
 // Prérequis portail : il doit avoir été configuré une fois dans le dashboard
 // Stripe (Paramètres → Facturation → Portail client).
-import { cors, getStripe, safeReturnUrl, setMisePremium, supabaseUserId, SB_URL } from "./_lib.js";
+import { cors, getStripe, safeReturnUrl, supabaseUserId, synchroniserAbonnement, SB_URL } from "./_lib.js";
 
 async function stripeCustomerId(userId) {
   const svc = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
@@ -59,16 +59,15 @@ export default async function handler(req, res) {
 
   try {
     const s = await stripe.checkout.sessions.retrieve(id);
-    const paid = s.payment_status === "paid" || s.payment_status === "no_payment_required";
+    let paid = s.payment_status === "paid" || s.payment_status === "no_payment_required";
     const app = (s.metadata && s.metadata.app) || "";
     const plan = (s.metadata && s.metadata.plan) || "";
 
+    /* « A été payée un jour » ne suffit pas : l'adresse de retour resterait un
+       laissez-passer à vie, même après résiliation. L'abonnement fait foi. */
     if (paid && app === "mise" && s.metadata.userId) {
-      await setMisePremium(s.metadata.userId, {
-        active: true, plan,
-        stripe_session_id: s.id,
-        stripe_customer_id: typeof s.customer === "string" ? s.customer : null,
-      });
+      const sub = typeof s.subscription === "string" ? s.subscription : s.subscription && s.subscription.id;
+      paid = sub ? !!(await synchroniserAbonnement(stripe, sub, { stripe_session_id: s.id })) : false;
     }
     return res.status(200).json({ paid, app, plan });
   } catch (e) {

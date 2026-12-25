@@ -146,22 +146,88 @@ export async function supabaseUserId(req) {
   } catch { return null; }
 }
 
-// Active (ou désactive) le premium mise. d'un utilisateur — écrit dans public.premium_users
-// avec la clé service_role (la table n'a aucune policy d'écriture : seul le serveur écrit).
-export async function setMisePremium(userId, fields) {
+/* Écrit la ligne premium_users d'un compte, avec la clé service_role.
+   UPDATE, puis INSERT s'il n'a touché aucune ligne : l'upsert `on_conflict`
+   exige une contrainte d'unicité que la table n'a pas toujours, et PostgREST
+   répond alors 42P10 sans rien écrire. Le refus de Supabase est tracé : c'est
+   lui qui explique, pas nous qui devinons. */
+export async function ecrirePremium(userId, champs) {
   const svc = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
-  if (!svc) { console.warn("pay: SUPABASE_SERVICE_ROLE_KEY manquante — premium non enregistré côté serveur"); return false; }
-  const r = await fetch(SB_URL + "/rest/v1/premium_users?on_conflict=user_id", {
-    method: "POST",
-    headers: {
-      apikey: svc, authorization: "Bearer " + svc,
-      "content-type": "application/json",
-      prefer: "resolution=merge-duplicates",
-    },
-    body: JSON.stringify({ user_id: userId, updated_at: new Date().toISOString(), ...fields }),
+  if (!userId || !svc) { console.error("premium: compte ou SUPABASE_SERVICE_ROLE_KEY absent"); return false; }
+  const headers = { apikey: svc, authorization: "Bearer " + svc, "content-type": "application/json" };
+  const ligne = { ...champs, updated_at: new Date().toISOString() };
+  const dire = async (etape, r) => {
+    const corps = (await r.text().catch(() => "")).slice(0, 300);
+    console.error(`premium: ${etape} a repondu ${r.status} ${corps}`);
+    return corps;
+  };
+  try {
+    const maj = await fetch(`${SB_URL}/rest/v1/premium_users?user_id=eq.${encodeURIComponent(userId)}`, {
+      method: "PATCH", headers: { ...headers, prefer: "return=representation" }, body: JSON.stringify(ligne),
+    });
+    if (!maj.ok) { await dire("PATCH", maj); return false; }
+    const touchees = await maj.json().catch(() => []);
+    if (Array.isArray(touchees) && touchees.length) return true;
+    if (champs.active === false) return true;   // pas de ligne : déjà pas premium
+    const ajout = await fetch(SB_URL + "/rest/v1/premium_users", {
+      method: "POST", headers, body: JSON.stringify({ user_id: userId, ...ligne }),
+    });
+    if (ajout.ok) return true;
+    // 23503 : le compte a été supprimé entre-temps, il n'y a plus rien à activer.
+    return /23503/.test(await dire("POST", ajout));
+  } catch (e) { console.error("premium: ecriture impossible", e && e.message); return false; }
+}
+
+/* L'état d'un abonnement, demandé à Stripe au moment où l'on en a besoin. Les
+   événements arrivent parfois en retard ou dans le désordre : c'est la réponse
+   de Stripe qui décide, pas le dernier message reçu. */
+// past_due : la carte a échoué, Stripe relance. Les conditions de vente promettent
+// l'accès jusqu'à la dernière tentative ; ensuite Stripe annule, et on suspend.
+const OUVRE = new Set(["active", "trialing", "past_due"]);
+export async function synchroniserAbonnement(stripe, subId, extra) {
+  const sub = await stripe.subscriptions.retrieve(subId);
+  const md = sub.metadata || {};
+  if (md.app !== "mise" || !md.userId) return null;
+  const actif = OUVRE.has(sub.status);
+  if (!actif) {
+    // Un autre abonnement en cours, ou un code cadeau, n'a pas à en souffrir.
+    const ligne = await lirePremium(md.userId);
+    if (ligne && ligne.plan === "code") return false;
+    if ((await abonnementsDe(stripe, md.userId)).some((s) => OUVRE.has(s.status))) return true;
+  }
+  const ok = await ecrirePremium(md.userId, {
+    active: actif, plan: md.plan || null,
+    ...(actif && typeof sub.customer === "string" ? { stripe_customer_id: sub.customer } : {}),
+    ...(extra || {}),
   });
-  if (!r.ok) console.warn("pay: upsert premium_users a échoué", r.status, (await r.text()).slice(0, 300));
-  return r.ok;
+  if (!ok) throw new Error("premium non enregistré");
+  return actif;
+}
+export async function lirePremium(userId) {
+  const svc = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+  const r = await fetch(`${SB_URL}/rest/v1/premium_users?user_id=eq.${encodeURIComponent(userId)}&select=active,plan,stripe_customer_id`,
+    { headers: { apikey: svc, authorization: "Bearer " + svc } });
+  if (!r.ok) throw new Error("premium_users " + r.status);
+  return (await r.json())[0] || null;
+}
+async function abonnementsDe(stripe, userId) {
+  if (!/^[0-9a-f-]{36}$/i.test(userId)) return [];
+  const l = await stripe.subscriptions.search({ query: `metadata['userId']:'${userId}'`, limit: 100 });
+  return l.data.filter((s) => s.metadata && s.metadata.app === "mise");
+}
+// Avant de supprimer un compte. Rend false si un abonnement n'a pas pu être arrêté.
+export async function resilierAbonnements(userId) {
+  try {
+    const stripe = getStripe();
+    if (!stripe) {
+      const ligne = await lirePremium(userId);
+      return !(ligne && ligne.active && ligne.stripe_customer_id);
+    }
+    for (const s of await abonnementsDe(stripe, userId)) {
+      if (!["canceled", "incomplete_expired"].includes(s.status)) await stripe.subscriptions.cancel(s.id);
+    }
+    return true;
+  } catch (e) { console.error("compte/abonnement:", e && e.message); return false; }
 }
 
 // URL de retour fournie par le client (l'app qui ouvre le Checkout). On la borne

@@ -15,6 +15,7 @@ export const maxDuration = 30;
 import webpush from "web-push";
 import { todayLocal } from "./_budget-core.js";
 import { composeNotification } from "./_budget-notify.js";
+import { abonnementPushSur, compter, origineRefusee, secretOk } from "./_garde.js";
 
 const QSTASH_URL = process.env.QSTASH_URL;
 const QSTASH_TOKEN = process.env.QSTASH_TOKEN;
@@ -78,7 +79,7 @@ async function qstash(path, init = {}) {
 }
 
 async function supprimerPlanification(scheduleId) {
-  if (!scheduleId) return;
+  if (typeof scheduleId !== "string" || !/^[\w-]{1,200}$/.test(scheduleId)) return;
   try { await qstash(`/v2/schedules/${encodeURIComponent(scheduleId)}`, { method: "DELETE" }); } catch {}
 }
 
@@ -171,8 +172,8 @@ export default async function handler(req, res) {
   // et protégé par le secret partagé, que le navigateur ne connaît jamais.
   if (action === "push") {
     try {
-      if (body.secret !== SEND_SECRET) return res.status(401).json({ error: "non autorisé" });
-      if (!body.subscription) return res.status(400).json({ error: "pas d'abonnement" });
+      if (!secretOk(body.secret, SEND_SECRET)) return res.status(401).json({ error: "non autorisé" });
+      if (!abonnementPushSur(body.subscription)) return res.status(400).json({ error: "pas d'abonnement" });
 
       const notif = composeNotification(body, todayLocal(Number(body.tzOffset || 0)));
       if (!notif) return res.status(200).json({ ok: true, skipped: "rien à signaler" });
@@ -187,14 +188,7 @@ export default async function handler(req, res) {
     }
   }
 
-  // origine autorisée (opt-in, même convention que api/extract.js)
-  const allowed = (process.env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean);
-  if (allowed.length) {
-    const src = req.headers.origin || req.headers.referer || "";
-    if (src && !allowed.some((a) => src.startsWith(a))) {
-      return res.status(403).json({ error: "Origine non autorisée" });
-    }
-  }
+  if (origineRefusee(req)) return res.status(403).json({ error: "Origine non autorisée" });
 
   try {
     const { scheduleId = null, subscription = null, hour = 8, minute = 0 } = body;
@@ -206,9 +200,15 @@ export default async function handler(req, res) {
     }
 
     // ─── Scan d'une capture (écran Abonnements iOS/Android, relevé bancaire) ───
-    if (action === "scan") return scanImage(body, res);
+    // Pas de compte dans échéance. : la limite se compte par adresse.
+    if (action === "scan") {
+      if (await compter(req, { type: "scan" })) return res.status(429).json({ error: "Trop de captures pour aujourd'hui. Réessaie demain." });
+      return scanImage(body, res);
+    }
 
-    if (!subscription) return res.status(400).json({ error: "abonnement push manquant" });
+    if (!abonnementPushSur(subscription)) return res.status(400).json({ error: "abonnement push manquant" });
+
+    if (await compter(req, { type: "push" })) return res.status(429).json({ error: "Trop de demandes. Réessaie demain." });
 
     // ─── Envoi immédiat (bouton « Tester la notification ») ───
     if (action === "test") {
