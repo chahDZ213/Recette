@@ -1361,7 +1361,7 @@ const STR={
   bgNoteDark:"Tu personnalises le fond du mode sombre (🌙). Repasse en clair pour régler le fond clair.",
   resetTheme:"↺ Réinitialiser le thème", resetThemeDone:"Thème réinitialisé",
   premiumActive:"✓ Premium actif sur cet appareil",
-  premiumPitch:"Débloque les idées recettes, le menu de la semaine, la photo du frigo et la création de recettes par IA.",
+  premiumPitch:"Débloque les idées recettes, la photo du frigo et la création de recettes par IA. Et jusqu'à 40 recettes par jour, au lieu de 3.",
   premiumCodePh:"Code d'accès", premiumRedeemBtn:"Activer", premiumChecking:"Vérification…", premiumBadCode:"Code invalide.",
   premiumPasEnregistre:"Ton code est bon, mais l'activation n'a pas pu être enregistrée. Réessaie dans un instant.",
   premiumServeurInjoignable:"Le serveur n'a pas pu être joint depuis cette adresse. Ton code n'a pas été vérifié.",
@@ -1376,7 +1376,7 @@ const STR={
     ["Des idées avec ce que tu as","Dis à mise. ce qu'il te reste, il te propose quoi cuisiner."],
     ["Prends ton frigo en photo","mise. reconnaît les ingrédients tout seul. Rien à taper."],
     ["Crée ta recette avec l'IA","Décris ton envie. Tu reçois la recette complète, avec les étapes."],
-    ["Bien plus de recettes","Jusqu'à 40 recettes importées ou créées par jour, au lieu de 10."],
+    ["Bien plus de recettes","Jusqu'à 40 recettes importées ou créées par jour, au lieu de 3."],
     ["Plus de photos et plus de voix","Des limites plus hautes pour les photos générées et la lecture des étapes à voix haute."]],
   pfMots:{ing:["🍅 Tomates","🧀 Feta","🍝 Pâtes"],plat:"🍝 Pâtes tomate-feta",frigo:["🥚 Œufs","🥛 Lait","🥕 Carottes"],envie:"Un gâteau au chocolat sans beurre",gateau:"🍫 Fondant sans beurre",gratuit:"Gratuit",premium:"Premium"}, premiumOr:"— ou avec un code d'accès —",
   premiumBuyErr:"Impossible d'ouvrir le paiement. Réessaie.", premiumNeedLogin:"Connecte-toi d'abord pour passer premium.",
@@ -1416,7 +1416,7 @@ const STR={
   recettesHorsLigne:"Pas de réseau — voici la copie de tes recettes gardée sur cet appareil.",
   weekPlatIndispo:"Plat indisponible hors ligne",
   payCancelled:"Paiement annulé.", payNotPaid:"Paiement non confirmé. Réessaie depuis les réglages.",
-  premModalTitle:"Fonction Premium",
+  premModalTitle:"Fonction Premium", limiteTitre:"Limite gratuite atteinte",
   premModalDesc:"Cette fonction fait partie de <b>mise. premium</b>. Débloque-la depuis les réglages : abonnement ou code d'accès.",
   premModalGo:"Débloquer premium", premModalLater:"Plus tard",
   shareApp:"📲 Partager mise. à un ami", convertOpen:"🥄 Cuisiner sans balance",
@@ -1547,7 +1547,7 @@ const STR={
   bgNoteDark:"You're customizing the dark mode background (🌙). Switch back to light to set the light background.",
   resetTheme:"↺ Reset theme", resetThemeDone:"Theme reset",
   premiumActive:"✓ Premium active on this device",
-  premiumPitch:"Unlock recipe ideas, the weekly menu, the fridge photo and AI recipe creation.",
+  premiumPitch:"Unlock recipe ideas, the fridge photo and AI recipe creation. Plus up to 40 recipes a day, instead of 3.",
   premiumCodePh:"Access code", premiumRedeemBtn:"Activate", premiumChecking:"Checking…", premiumBadCode:"Invalid code.",
   premiumPasEnregistre:"Your code is valid, but the activation could not be saved. Please try again in a moment.",
   premiumServeurInjoignable:"The server could not be reached from this address. Your code was not checked.",
@@ -1562,7 +1562,7 @@ const STR={
     ["Ideas from what you have","Tell mise. what's left in the kitchen and it suggests what to cook."],
     ["Take a photo of your fridge","mise. spots the ingredients by itself. Nothing to type."],
     ["Create a recipe with AI","Describe what you fancy. You get the full recipe, step by step."],
-    ["Many more recipes","Up to 40 recipes imported or created per day, instead of 10."],
+    ["Many more recipes","Up to 40 recipes imported or created per day, instead of 3."],
     ["More photos, more voice","Higher limits for generated photos and for steps read aloud."]],
   pfMots:{ing:["🍅 Tomatoes","🧀 Feta","🍝 Pasta"],plat:"🍝 Tomato feta pasta",frigo:["🥚 Eggs","🥛 Milk","🥕 Carrots"],envie:"A chocolate cake without butter",gateau:"🍫 Butter-free fondant",gratuit:"Free",premium:"Premium"}, premiumOr:"— or with an access code —",
   premiumBuyErr:"Couldn't open the payment page. Please try again.", premiumNeedLogin:"Log in first to go premium.",
@@ -1602,7 +1602,7 @@ const STR={
   recettesHorsLigne:"No connection — showing the copy of your recipes kept on this device.",
   weekPlatIndispo:"Dish unavailable offline",
   payCancelled:"Payment cancelled.", payNotPaid:"Payment not confirmed. Try again from the settings.",
-  premModalTitle:"Premium feature",
+  premModalTitle:"Premium feature", limiteTitre:"Free limit reached",
   premModalDesc:"This feature is part of <b>mise. premium</b>. Unlock it from the settings: subscription or access code.",
   premModalGo:"Unlock premium", premModalLater:"Later",
   shareApp:"📲 Share mise. with a friend", convertOpen:"🥄 Cook without a scale",
@@ -1657,7 +1657,12 @@ async function callBackend(payload){
       body:JSON.stringify(payload),
       signal:ctrl.signal,
     });
-    return await r.json();
+    const d=await r.json();
+    // limite gratuite atteinte : on propose premium (pas pour les traductions, qui partent toutes seules)
+    if(d && d.code==="plafond" && /^(jour|mois)$/.test(d.motif) && !payload.translate && !isPremium()){
+      ouvrirPremiumModal(t("limiteTitre"),d.error); closeAddSheet();   // dans cet ordre : le piège du bouton retour reste en place
+    }
+    return d;
   } finally { clearTimeout(to); }
 }
 // n'accepte que les URLs http(s) — bloque javascript: et data: (recettes partagées)
@@ -1734,7 +1739,7 @@ $("decodeBtn").addEventListener("click", async ()=>{
   loading(true);
   try{
     const r=await callBackend({url:d.url});
-    if(!r.found){ setError(r.error||t("errNotFound")); showAddPanel("text"); }
+    if(!r.found){ setError(r.error||t("errNotFound")); if(r.code!=="plafond") showAddPanel("text"); }
     else {
       r.platform=d.platform; r.sourceUrl=d.url; await addToHistory(r); loadRecipe(r); generatePhotoFor(r);
       // le lien importé ne doit pas rester dans le champ pour le prochain ajout
@@ -4305,7 +4310,7 @@ function sceneFete(i){
   return [null, `<div class="pf-gros">💡</div>${puces(m.ing)}<div class="pf-fiche">${m.plat}</div>`,
     `<div class="pf-gros">📸</div>${puces(m.frigo)}`,
     `<div class="pf-bulle">${m.envie}</div><div class="pf-gros">🪄</div><div class="pf-fiche">${m.gateau}</div>`,
-    duel("<b>10</b>","<b>40</b>","📚"), `<div class="pf-gros">🖼️ 🔊</div>${duel("","","").replace(/^<div class="pf-gros"><\/div>/,"")}`][i];
+    duel("<b>3</b>","<b>40</b>","📚"), `<div class="pf-gros">🖼️ 🔊</div>${duel("","","").replace(/^<div class="pf-gros"><\/div>/,"")}`][i];
 }
 function feteEnAttente(){
   feteAvant=document.activeElement;
@@ -4367,10 +4372,15 @@ function feuDArtifice(){
     if(grains.length||tirs.length) feteRaf=requestAnimationFrame(image);
   })(debut);
 }
+function ouvrirPremiumModal(titre,texte){
+  $("premModalTitle").textContent=titre||t("premModalTitle");
+  if(texte) $("premModalDesc").textContent=texte; else $("premModalDesc").innerHTML=t("premModalDesc");
+  $("premiumModal").classList.remove("hidden"); syncBackTrap();
+}
 PREMIUM_LOCKED.forEach(id=>{
   const el=$(id); if(!el) return;
   el.addEventListener("click",(e)=>{
-    if(!isPremium()){ e.stopImmediatePropagation(); e.preventDefault(); $("premiumModal").classList.remove("hidden"); syncBackTrap(); }
+    if(!isPremium()){ e.stopImmediatePropagation(); e.preventDefault(); ouvrirPremiumModal(); }
   }, true);
 });
 $("premiumClose").addEventListener("click",()=>{ $("premiumModal").classList.add("hidden"); syncBackTrap(); });

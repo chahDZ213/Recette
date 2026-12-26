@@ -69,10 +69,12 @@ export async function estPremium(userId) {
              suffirait de créer dix comptes pour avoir dix fois le plafond.
    `total` : tous comptes confondus, par 24 h. C'est le disjoncteur de la facture.
    Chaque nombre se change sans toucher au code, par exemple
-   MISE_PLAFOND_RECETTE_GRATUIT="8,10,40" ou MISE_PLAFOND_RECETTE_TOTAL="1000". */
+   MISE_PLAFOND_RECETTE_GRATUIT="3,3,10" ou MISE_PLAFOND_RECETTE_TOTAL="1000". */
 export const PLAFONDS = {
-  recette:    { gratuit: [8, 10, 40],            premium: [20, 40, 300],           ip: 30,    total: 1000 },
+  recette:    { gratuit: [3, 3, 10],             premium: [20, 40, 300],           ip: 30,    total: 1000 },
   traduction: { gratuit: [30, 40, 100],          premium: [100, 100, 400],         ip: 120,   total: 1500 },
+  // imports ratés rendus à la personne : au-delà, ils comptent (sinon on pourrait en rater sans fin)
+  rate:       { gratuit: [10, 10, 60],           premium: [20, 20, 150],           ip: 60,    total: 3000 },
   photo:      { gratuit: [10, 12, 50],           premium: [30, 50, 350],           ip: 36,    total: 1000 },
   voix:       { gratuit: [6000, 8000, 25000],    premium: [15000, 25000, 120000],  ip: 24000, total: 300000 },
   code:       { gratuit: [5, 10, 30],            premium: [5, 10, 30],             ip: 20,    total: 300 },
@@ -152,7 +154,7 @@ export function messagePlafond(motif, premium, en) {
   if (motif === "total") return en ? "mise. is very busy today. Try again a bit later." : "Il y a beaucoup de monde sur mise. aujourd'hui. Réessaie un peu plus tard.";
   if (motif === "mois") {
     if (premium) return en ? "You've reached this month's limit. It frees up day by day." : "Tu as atteint la limite du mois. Elle se libère petit à petit, jour après jour.";
-    return en ? "You've reached this month's free limit. mise. premium gives you a lot more." : "Tu as atteint la limite gratuite du mois. mise. premium t'en donne beaucoup plus.";
+    return en ? "You've reached this month's free limit. It's much higher with mise. premium." : "Tu as atteint la limite gratuite du mois. Avec mise. premium, elle est bien plus haute.";
   }
   if (premium) return en ? "You've reached today's limit. Come back tomorrow!" : "Tu as atteint la limite du jour. Reviens demain !";
   return en ? "You've reached today's free limit. Come back tomorrow, or go premium for more." : "Tu as atteint la limite gratuite du jour. Reviens demain, ou passe à mise. premium pour en avoir plus.";

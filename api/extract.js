@@ -3,7 +3,7 @@
 // Transcript via Supadata (fiable depuis Vercel + fallback Whisper sur vidéos sans sous-titres).
 
 import {
-  SB_URL, svcHeaders, origineRefusee, utilisateur, estPremium, compter, messagePlafond, empreinteIp, lireUrlSure,
+  SB_URL, svcHeaders, origineRefusee, utilisateur, estPremium, compter, rendre, messagePlafond, empreinteIp, lireUrlSure,
 } from "./_garde.js";
 import { ecrirePremium, resilierAbonnements } from "./pay/_lib.js";
 
@@ -584,6 +584,17 @@ export default async function handler(req, res) {
       if (motif) {
         return res.status(429).json({ found: false, ideas: [], ingredients: "", code: "plafond", motif,
           error: messagePlafond(motif, premium, body.lang === "en") });
+      }
+      /* Un import raté ne coûte rien à la personne. Seul son compteur est rendu :
+         ceux de l'adresse IP et des ratés, eux, continuent d'avancer. */
+      if (!traduire) {
+        const repondre = res.json.bind(res);
+        res.json = async (o) => {
+          if (o && (o.error || o.found === false) && !(await compter(req, { type: "rate", userId, premium }))) {
+            await rendre(req, { type: "recette", userId, premium: true });
+          }
+          return repondre(o);
+        };
       }
     }
 

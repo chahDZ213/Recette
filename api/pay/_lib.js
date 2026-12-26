@@ -40,7 +40,7 @@ export const CATALOG = {
       mode: "subscription", price: "price_1UU8nE3632fblzxLeO8LkUQp",
       currency: "gbp", amount: 299, interval: "month",
       name: "mise. Plus — mensuel",
-      description: "Idées recettes, menu de la semaine, photo du frigo, création IA.",
+      description: "Idées recettes, photo du frigo, création IA et plus d'imports.",
       requiresAuth: true, // JWT Supabase obligatoire : le premium est rattaché au compte
     },
     premium_year: {
