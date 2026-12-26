@@ -381,6 +381,37 @@
   .ig-puces button{ width:44px; height:44px; border:none; background:none; padding:0; display:flex; align-items:center; justify-content:center; color:var(--ink); }
   .ig-puces b{ width:28px; height:28px; border-radius:50%; background:var(--line); display:flex; align-items:center; justify-content:center; font-size:14px; }
   .ig-puces [aria-current=step] b{ background:var(--accent2); color:#fff; }
+  /* ---- choix mois / année ---- */
+  .formules{ display:flex; gap:10px; margin-bottom:14px; }
+  .formule{ flex:1; min-width:0; text-align:left; padding:13px 14px; border-radius:14px; border:1.5px solid var(--line); background:transparent; color:var(--ink); }
+  .formule[aria-checked="true"]{ border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+  .formule b{ display:block; font-size:14px; margin-bottom:3px; } .formule strong{ font-size:18px; } .formule small{ display:block; font-size:12px; color:var(--muted); margin-top:3px; line-height:1.35; }
+  /* ---- premium débloqué : plein écran, une fonction par carte ---- */
+  #premiumFete{ position:fixed; inset:0; z-index:97; color:#F5EDE8; background:radial-gradient(120% 70% at 50% 18%,#5A2A3E 0%,#2A1720 48%,#140D0F 100%); display:flex; flex-direction:column; padding:env(safe-area-inset-top) 0 calc(18px + env(safe-area-inset-bottom)); overflow:hidden; }
+  #premiumFete.hidden{ display:none; }
+  #pfCiel{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:2; }
+  #pfFermer{ position:absolute; top:calc(14px + env(safe-area-inset-top)); right:16px; z-index:3; width:44px; height:44px; border-radius:50%; border:none; background:rgba(255,255,255,.12); color:#F5EDE8; font-size:17px; }
+  #pfPiste{ flex:1; min-height:0; display:flex; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+  #pfPiste::-webkit-scrollbar{ display:none; }
+  .pf-carte{ flex:0 0 100%; scroll-snap-align:center; scroll-snap-stop:always; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:64px 28px 12px; overflow-y:auto; }
+  .pf-carte h2{ font-family:'Space Grotesk',monospace; font-size:clamp(25px,7.4vw,34px); line-height:1.15; margin-bottom:12px; }
+  .pf-carte p{ font-size:16px; line-height:1.5; color:#D9C8C0; max-width:330px; }
+  .pf-etoile{ font-size:84px; line-height:1; margin-bottom:22px; animation:pf-pop .7s cubic-bezier(.2,1.6,.4,1) both; }
+  .pf-scene{ width:min(290px,78vw); min-height:210px; margin-bottom:28px; padding:20px; border-radius:26px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.14); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; }
+  .pf-gros{ font-size:58px; line-height:1; }
+  .pf-puces{ display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
+  .pf-puces span, .pf-fiche, .pf-bulle{ font-size:14px; font-weight:600; border-radius:12px; padding:8px 12px; background:rgba(255,255,255,.12); }
+  .pf-fiche{ background:#F5EDE8; color:#2E2422; width:100%; padding:12px; } .pf-bulle{ border-bottom-right-radius:3px; background:#C75B7C; color:#fff; align-self:flex-end; text-align:left; }
+  .pf-duel{ display:flex; align-items:flex-end; gap:22px; } .pf-duel i{ display:block; width:58px; border-radius:12px 12px 4px 4px; background:rgba(255,255,255,.2); margin:6px auto 8px; } .pf-duel b{ font-size:24px; } .pf-duel div:last-child i{ background:linear-gradient(#F3C969,#DD7397); } .pf-duel small{ font-size:13px; color:#D9C8C0; }
+  .pf-vue .pf-scene > *, .pf-vue .pf-puces span{ animation:pf-monte .5s ease both; } .pf-vue .pf-scene > *:nth-child(2){ animation-delay:.18s; } .pf-vue .pf-scene > *:nth-child(3){ animation-delay:.45s; }
+  #pfPoints{ display:flex; justify-content:center; gap:7px; margin:10px 0 16px; } #pfPoints i{ width:7px; height:7px; border-radius:4px; background:rgba(255,255,255,.28); transition:width .2s; } #pfPoints i.on{ width:22px; background:#F3C969; }
+  #pfSuite{ position:relative; z-index:3; margin:0 24px; font-size:16px; font-weight:700; padding:16px; border-radius:14px; border:none; background:#F5EDE8; color:#2E2422; }
+  #premiumFete.attente #pfPiste, #premiumFete.attente #pfPoints, #premiumFete.attente #pfSuite{ display:none; }
+  #pfAttente{ display:none; } #premiumFete.attente #pfAttente{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; font-weight:600; }
+  #pfAttente i{ width:38px; height:38px; border-radius:50%; border:3px solid rgba(255,255,255,.2); border-top-color:#F3C969; animation:spin .8s linear infinite; }
+  @keyframes pf-pop{ from{ transform:scale(.2) rotate(-25deg); opacity:0;} to{ transform:none; opacity:1;} }
+  @keyframes pf-monte{ from{ transform:translateY(16px); opacity:0;} to{ transform:none; opacity:1;} }
+  @media (prefers-reduced-motion:reduce){ .pf-etoile, .pf-vue .pf-scene > *, .pf-vue .pf-puces span{ animation:none; } }
   @media (prefers-reduced-motion:reduce){ .fleche, .cible::after, .ig-rond::after, .ig-ecran, .ig-calque{ animation:none; } .cible::after, .ig-rond::after{ opacity:.25; } .press{ transition:none; } }
   @media (prefers-reduced-motion:reduce){ .rise{animation:none;} .ing-qty{transition:none;} }
 </style>
@@ -644,6 +675,16 @@
   <div id="weekPickList" style="flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch"></div>
 </div>
 
+<!-- PREMIUM DÉBLOQUÉ -->
+<div id="premiumFete" class="hidden" role="dialog" aria-modal="true" aria-labelledby="pfTitre">
+  <canvas id="pfCiel" aria-hidden="true"></canvas>
+  <button id="pfFermer" class="press">✕</button>
+  <div id="pfAttente" role="status"><i aria-hidden="true"></i><span id="pfAttenteTxt"></span></div>
+  <div id="pfPiste"></div>
+  <div id="pfPoints" aria-hidden="true"></div>
+  <button id="pfSuite" class="press"></button>
+</div>
+
 <!-- MODALE PREMIUM -->
 <div id="premiumModal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:70;display:flex;align-items:center;justify-content:center;padding:24px">
   <div style="background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:26px 24px;max-width:340px;width:100%;text-align:center">
@@ -705,6 +746,10 @@
     <div style="font-size:15px;font-weight:600;margin-bottom:4px">✨ mise. premium</div>
     <div id="premiumStatus" style="font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:12px"></div>
     <div id="premiumForm">
+      <div class="formules" id="formules" role="radiogroup">
+        <button type="button" class="formule press" role="radio" data-plan="premium_month" aria-checked="true"><b id="fMoisNom"></b><strong id="fMoisPrix"></strong><small id="fMoisNote"></small></button>
+        <button type="button" class="formule press" role="radio" data-plan="premium_year" aria-checked="false"><b id="fAnNom"></b><strong id="fAnPrix"></strong><small id="fAnNote"></small></button>
+      </div>
       <!-- Accès immédiat + renonciation aux 14 jours : les deux cases sont
            obligatoires avant de lancer le paiement, et sont horodatées. -->
       <label for="consentAccess" style="display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.45;color:var(--ink);margin-bottom:10px;cursor:pointer">
@@ -727,6 +772,7 @@
     </div>
     <!-- Abonné : résiliation et changement de carte en autonomie (obligatoire). -->
     <div id="premiumManage" class="hidden">
+      <button id="premiumRevoir" class="press" style="width:100%;font-size:15px;font-weight:600;padding:13px;border-radius:12px;border:none;background:var(--accent);color:#fff;margin-bottom:10px">✨ Voir ce que j'ai débloqué</button>
       <button id="premiumPortal" class="press" style="width:100%;font-size:15px;font-weight:600;padding:13px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:var(--ink)">⚙️ Gérer ou résilier mon abonnement</button>
       <div id="premiumPortalMsg" class="hidden" style="font-size:13px;color:#B4544B;margin-top:8px"></div>
     </div>
@@ -1115,7 +1161,7 @@ function fmtTime(s){
    entrée "piège" tant qu'il y a un panneau à fermer ou un écran parent où
    revenir ; sur l'accueil elle est retirée pour que le retour quitte
    normalement, comme dans n'importe quelle appli Android. */
-const BACK_OVERLAYS=["confirmSheet","resetSheet","forgotSheet","addSheet","collSheet","installSheet","premiumModal"]; // du plus haut au plus bas (z-index)
+const BACK_OVERLAYS=["premiumFete","confirmSheet","resetSheet","forgotSheet","addSheet","collSheet","installSheet","premiumModal"]; // du plus haut au plus bas (z-index)
 const BACK_BTN={ auth:"essaiRetour", recipe:"backBtn", cook:"exitCook", ideas:"ideasBack", shopping:"shopBack", week:"weekBack", settings:"settingsBack", convert:"convertBack" };
 let currentScreen="home", backTrapOn=false, backSuppress=0;
 function openOverlayId(){
@@ -1134,6 +1180,7 @@ function syncBackTrap(){
 function closeOverlayById(id){
   if(id==="confirmSheet"){ closeConfirm(false); return; }
   if(id==="addSheet"){ closeAddSheet(); return; }
+  if(id==="premiumFete"){ fermerFete(); return; }
   const el=$(id); if(el) el.classList.add("hidden");
 }
 window.addEventListener("popstate", ()=>{
@@ -1318,7 +1365,20 @@ const STR={
   premiumCodePh:"Code d'accès", premiumRedeemBtn:"Activer", premiumChecking:"Vérification…", premiumBadCode:"Code invalide.",
   premiumPasEnregistre:"Ton code est bon, mais l'activation n'a pas pu être enregistrée. Réessaie dans un instant.",
   premiumServeurInjoignable:"Le serveur n'a pas pu être joint depuis cette adresse. Ton code n'a pas été vérifié.",
-  premiumBuyBtn:"✨ Passer premium — 2,99 £/mois", premiumOr:"— ou avec un code d'accès —",
+  premiumBuyBtn:{premium_month:"✨ Passer premium — 2,99 £/mois",premium_year:"✨ Passer premium — 24,99 £/an"},
+  premiumTerms:{premium_month:"Abonnement mensuel à <b>renouvellement automatique</b> : 2,99 £ prélevés chaque mois jusqu'à résiliation. Résiliable à tout moment en ligne, depuis <b>Paramètres → Gérer ou résilier mon abonnement</b> ; l'accès reste ouvert jusqu'à la fin du mois payé. <a href=\"/legal/\" style=\"color:inherit\">Conditions</a>",
+    premium_year:"Abonnement annuel à <b>renouvellement automatique</b> : 24,99 £ prélevés chaque année jusqu'à résiliation. Résiliable à tout moment en ligne, depuis <b>Paramètres → Gérer ou résilier mon abonnement</b> ; l'accès reste ouvert jusqu'à la fin de l'année payée. <a href=\"/legal/\" style=\"color:inherit\">Conditions</a>"},
+  consentAccess:"Je demande à profiter de mise. premium <b>immédiatement</b>, dès le paiement validé.", consentWaiver:"Je comprends que je <b>perds mon droit de rétractation de 14 jours</b> une fois l'accès ouvert.",
+  formulesAria:"Choisis ta formule", fMoisNom:"Au mois", fMoisPrix:"2,99 £", fMoisNote:"par mois", fAnNom:"À l'année", fAnPrix:"24,99 £", fAnNote:"par an, soit environ 2,08 £ par mois",
+  premiumRevoir:"✨ Voir ce que j'ai débloqué", premiumPortalBtn:"⚙️ Gérer ou résilier mon abonnement", portalOuvre:"Ouverture…", portalErr:"Le portail n'est pas disponible pour le moment.", cocheDeux:"Coche les deux cases pour continuer.",
+  pfFermer:"Fermer", pfDecouvrir:"Découvrir mes avantages", pfSuivant:"Suivant", pfFin:"C'est parti !",
+  pfCartes:[["Félicitations !","Tu as débloqué <b>mise. premium</b>. Glisse pour voir tout ce qui s'ouvre à toi."],
+    ["Des idées avec ce que tu as","Dis à mise. ce qu'il te reste, il te propose quoi cuisiner."],
+    ["Prends ton frigo en photo","mise. reconnaît les ingrédients tout seul. Rien à taper."],
+    ["Crée ta recette avec l'IA","Décris ton envie. Tu reçois la recette complète, avec les étapes."],
+    ["Bien plus de recettes","Jusqu'à 40 recettes importées ou créées par jour, au lieu de 10."],
+    ["Plus de photos et plus de voix","Des limites plus hautes pour les photos générées et la lecture des étapes à voix haute."]],
+  pfMots:{ing:["🍅 Tomates","🧀 Feta","🍝 Pâtes"],plat:"🍝 Pâtes tomate-feta",frigo:["🥚 Œufs","🥛 Lait","🥕 Carottes"],envie:"Un gâteau au chocolat sans beurre",gateau:"🍫 Fondant sans beurre",gratuit:"Gratuit",premium:"Premium"}, premiumOr:"— ou avec un code d'accès —",
   premiumBuyErr:"Impossible d'ouvrir le paiement. Réessaie.", premiumNeedLogin:"Connecte-toi d'abord pour passer premium.",
   payChecking:"Vérification du paiement…", payThanks:"Paiement confirmé — premium activé ✨",
   authIntro:"Tes recettes enregistrées sont liées à ton compte.",
@@ -1491,7 +1551,20 @@ const STR={
   premiumCodePh:"Access code", premiumRedeemBtn:"Activate", premiumChecking:"Checking…", premiumBadCode:"Invalid code.",
   premiumPasEnregistre:"Your code is valid, but the activation could not be saved. Please try again in a moment.",
   premiumServeurInjoignable:"The server could not be reached from this address. Your code was not checked.",
-  premiumBuyBtn:"✨ Go premium — £2.99/month", premiumOr:"— or with an access code —",
+  premiumBuyBtn:{premium_month:"✨ Go premium — £2.99/month",premium_year:"✨ Go premium — £24.99/year"},
+  premiumTerms:{premium_month:"Monthly subscription with <b>automatic renewal</b>: £2.99 charged every month until you cancel. Cancel online at any time from <b>Settings → Manage or cancel my subscription</b>; you keep access until the end of the month you paid for. <a href=\"/legal/\" style=\"color:inherit\">Terms</a>",
+    premium_year:"Yearly subscription with <b>automatic renewal</b>: £24.99 charged every year until you cancel. Cancel online at any time from <b>Settings → Manage or cancel my subscription</b>; you keep access until the end of the year you paid for. <a href=\"/legal/\" style=\"color:inherit\">Terms</a>"},
+  consentAccess:"I ask to use mise. premium <b>immediately</b>, as soon as the payment goes through.", consentWaiver:"I understand that I <b>lose my 14-day right to cancel</b> once access is open.",
+  formulesAria:"Choose your plan", fMoisNom:"Monthly", fMoisPrix:"£2.99", fMoisNote:"per month", fAnNom:"Yearly", fAnPrix:"£24.99", fAnNote:"per year, about £2.08 a month",
+  premiumRevoir:"✨ See what I unlocked", premiumPortalBtn:"⚙️ Manage or cancel my subscription", portalOuvre:"Opening…", portalErr:"This page is not available right now.", cocheDeux:"Tick both boxes to continue.",
+  pfFermer:"Close", pfDecouvrir:"See what I get", pfSuivant:"Next", pfFin:"Let's go!",
+  pfCartes:[["Congratulations!","You unlocked <b>mise. premium</b>. Swipe to see everything that's now yours."],
+    ["Ideas from what you have","Tell mise. what's left in the kitchen and it suggests what to cook."],
+    ["Take a photo of your fridge","mise. spots the ingredients by itself. Nothing to type."],
+    ["Create a recipe with AI","Describe what you fancy. You get the full recipe, step by step."],
+    ["Many more recipes","Up to 40 recipes imported or created per day, instead of 10."],
+    ["More photos, more voice","Higher limits for generated photos and for steps read aloud."]],
+  pfMots:{ing:["🍅 Tomatoes","🧀 Feta","🍝 Pasta"],plat:"🍝 Tomato feta pasta",frigo:["🥚 Eggs","🥛 Milk","🥕 Carrots"],envie:"A chocolate cake without butter",gateau:"🍫 Butter-free fondant",gratuit:"Free",premium:"Premium"}, premiumOr:"— or with an access code —",
   premiumBuyErr:"Couldn't open the payment page. Please try again.", premiumNeedLogin:"Log in first to go premium.",
   payChecking:"Checking your payment…", payThanks:"Payment confirmed — premium unlocked ✨",
   authIntro:"Your saved recipes are linked to your account.",
@@ -4157,6 +4230,7 @@ $("resetTheme").addEventListener("click",()=>{
 
 // ---- mise. premium ----
 function isPremium(){ try{ return localStorage.getItem("mise_premium")==="1"; }catch(e){ return false; } }
+let formule="premium_month";
 const PREMIUM_LOCKED=["ideasOpen","photoIdea","createToggle"];
 // L'année du copyright se met à jour seule : figée, elle fait paraître
 // l'application abandonnée dès le 1er janvier.
@@ -4180,9 +4254,9 @@ function refreshLocks(){
 }
 // Portail Stripe : résiliation et changement de carte sans passer par le support.
 $("premiumPortal").addEventListener("click", async ()=>{
-  const btn=$("premiumPortal"), msg=$("premiumPortalMsg"), lbl=btn.textContent;
+  const btn=$("premiumPortal"), msg=$("premiumPortalMsg");
   msg.classList.add("hidden");
-  btn.disabled=true; btn.textContent="Ouverture…";
+  btn.disabled=true; btn.textContent=t("portalOuvre");
   try{
     // POST sur /status = portail client (GET = état d'une session de paiement)
     const r=await fetch(PAY_API+"/status",{
@@ -4191,11 +4265,108 @@ $("premiumPortal").addEventListener("click", async ()=>{
       body:JSON.stringify({ returnUrl:location.origin+location.pathname }),
     });
     const d=await r.json().catch(()=>({}));
-    if(r.ok && d.url){ location.href=d.url; return; }
-    msg.textContent=(d&&d.error)||"Le portail n'est pas disponible pour le moment."; msg.classList.remove("hidden");
-  }catch(e){ msg.textContent="Le portail n'est pas disponible pour le moment."; msg.classList.remove("hidden"); }
-  btn.disabled=false; btn.textContent=lbl;
+    if(r.ok && d.url){ partirChezStripe(d.url); return; }
+    msg.textContent=(d&&d.error)||t("portalErr"); msg.classList.remove("hidden");
+  }catch(e){ msg.textContent=t("portalErr"); msg.classList.remove("hidden"); }
+  boutonsPaiementPrets();
 });
+/* Au retour de Stripe, l'appli réapparaît telle qu'on l'a laissée (l'iPhone
+   ouvre Stripe par-dessus, et Safari garde la page en mémoire) : le bouton
+   restait bloqué sur « Ouverture… ». On le remet en état dès que la page revient. */
+let partiChezStripe=false;
+function partirChezStripe(url){ partiChezStripe=true; location.href=url; setTimeout(retourDeStripe,10000); }
+function boutonsPaiementPrets(){
+  $("premiumPortal").disabled=false; $("premiumPortal").textContent=t("premiumPortalBtn");
+  $("premiumBuy").disabled=false; renderFormule();
+}
+function retourDeStripe(){ if(partiChezStripe){ partiChezStripe=false; boutonsPaiementPrets(); syncPremiumFromCloud(); } }
+window.addEventListener("pageshow",(e)=>{ if(e.persisted) retourDeStripe(); });
+window.addEventListener("focus",retourDeStripe);
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") retourDeStripe(); });
+// Mois ou année : le choix règle le bouton, les conditions affichées et le prix facturé.
+function renderFormule(){
+  document.querySelectorAll("#formules .formule").forEach(b=>{ const on=b.dataset.plan===formule; b.setAttribute("aria-checked",on); b.tabIndex=on?0:-1; });
+  $("formules").setAttribute("aria-label",t("formulesAria"));
+  if(!$("premiumBuy").disabled) $("premiumBuy").textContent=t("premiumBuyBtn")[formule];
+  $("premiumTerms").innerHTML=t("premiumTerms")[formule];
+}
+$("formules").addEventListener("click",(e)=>{ const b=e.target.closest(".formule"); if(b && !$("premiumBuy").disabled){ formule=b.dataset.plan; renderFormule(); } });
+$("formules").addEventListener("keydown",(e)=>{
+  if(!/^Arrow/.test(e.key) || $("premiumBuy").disabled) return; e.preventDefault();
+  formule=formule==="premium_month"?"premium_year":"premium_month"; renderFormule();
+  document.querySelector('#formules [aria-checked="true"]').focus();
+});
+
+// ---- premium débloqué : la fête, puis une carte par fonction ----
+let feteRaf=0, feteAvant=null;
+function sceneFete(i){
+  const m=t("pfMots"), puces=(l)=>`<div class="pf-puces">${l.map(x=>`<span>${x}</span>`).join("")}</div>`;
+  const duel=(a,b,ic)=>`<div class="pf-gros">${ic}</div><div class="pf-duel"><div>${a}<i style="height:26px"></i><small>${m.gratuit}</small></div><div>${b}<i style="height:84px"></i><small>${m.premium}</small></div></div>`;
+  return [null, `<div class="pf-gros">💡</div>${puces(m.ing)}<div class="pf-fiche">${m.plat}</div>`,
+    `<div class="pf-gros">📸</div>${puces(m.frigo)}`,
+    `<div class="pf-bulle">${m.envie}</div><div class="pf-gros">🪄</div><div class="pf-fiche">${m.gateau}</div>`,
+    duel("<b>10</b>","<b>40</b>","📚"), `<div class="pf-gros">🖼️ 🔊</div>${duel("","","").replace(/^<div class="pf-gros"><\/div>/,"")}`][i];
+}
+function feteEnAttente(){
+  feteAvant=document.activeElement;
+  $("pfAttenteTxt").textContent=t("payChecking"); $("pfFermer").setAttribute("aria-label",t("pfFermer"));
+  $("premiumFete").classList.add("attente"); $("premiumFete").classList.remove("hidden"); syncBackTrap();
+}
+function ouvrirFete(){
+  const el=$("premiumFete"), piste=$("pfPiste"), cartes=t("pfCartes");
+  if(el.classList.contains("hidden")) feteAvant=document.activeElement;
+  piste.innerHTML=cartes.map(([h,p],i)=>`<section class="pf-carte">${i?`<div class="pf-scene" aria-hidden="true">${sceneFete(i)}</div>`:'<div class="pf-etoile" aria-hidden="true">✨</div>'}<h2${i?"":' id="pfTitre"'}>${h}</h2><p>${p}</p></section>`).join("");
+  $("pfPoints").innerHTML=cartes.map(()=>"<i></i>").join("");
+  $("pfFermer").setAttribute("aria-label",t("pfFermer"));
+  el.classList.remove("attente","hidden"); piste.scrollLeft=0; majFete(); syncBackTrap();
+  try{ $("pfSuite").focus({preventScroll:true}); }catch(e){}
+  feuDArtifice();
+}
+function pageFete(){ const p=$("pfPiste"); return p.clientWidth ? Math.round(p.scrollLeft/p.clientWidth) : 0; }
+function majFete(){
+  const n=pageFete(), cartes=$("pfPiste").children;
+  [...$("pfPoints").children].forEach((x,i)=>x.classList.toggle("on",i===n));
+  [...cartes].forEach((c,i)=>{ if(i===n) c.classList.add("pf-vue"); });
+  $("pfSuite").textContent=t(n===0?"pfDecouvrir":n>=cartes.length-1?"pfFin":"pfSuivant");
+}
+function fermerFete(){
+  cancelAnimationFrame(feteRaf); $("premiumFete").classList.add("hidden"); syncBackTrap();
+  try{ if(feteAvant && feteAvant.focus) feteAvant.focus({preventScroll:true}); }catch(e){}
+}
+$("pfPiste").addEventListener("scroll",majFete,{passive:true});
+$("pfFermer").addEventListener("click",fermerFete);
+$("premiumRevoir").addEventListener("click",ouvrirFete);
+$("pfSuite").addEventListener("click",()=>{
+  const p=$("pfPiste"), n=pageFete();
+  if(n>=p.children.length-1){ fermerFete(); return; }
+  p.scrollTo({left:(n+1)*p.clientWidth,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+});
+$("premiumFete").addEventListener("keydown",(e)=>{
+  if(e.key==="Escape"){ fermerFete(); return; }
+  if(e.key==="Tab"){ e.preventDefault(); (document.activeElement===$("pfSuite")||$("premiumFete").classList.contains("attente")?$("pfFermer"):$("pfSuite")).focus(); }
+});
+// Bouquets dorés et roses, puis une pluie de paillettes. S'arrête tout seul.
+function feuDArtifice(){
+  cancelAnimationFrame(feteRaf);
+  const c=$("pfCiel"), g=c.getContext("2d"), d=Math.min(window.devicePixelRatio||1,2), W=innerWidth, H=innerHeight;
+  c.width=W*d; c.height=H*d; g.setTransform(d,0,0,d,0,0); g.clearRect(0,0,W,H);
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const tons=["#F3C969","#FFE9A8","#DD7397","#F7B4C9","#FFFFFF"], h=Math.random, grains=[];
+  const tirs=[0,350,750,1200,1700,2300], debut=performance.now(); let avant=debut;
+  const grain=(x,y,vx,vy,vie)=>grains.push({x,y,vx,vy,vie,reste:vie,r:1.5+h()*2.8,ton:tons[h()*tons.length|0],a:h()*6});
+  for(let i=0;i<70;i++) grain(h()*W,-h()*H*.7,(h()-.5)*30,70+h()*90,5);
+  (function image(now){
+    const dt=Math.min((now-avant)/1000,.05); avant=now;
+    while(tirs.length && now-debut>=tirs[0]){ tirs.shift(); const x=W*(.18+h()*.64), y=H*(.12+h()*.33);
+      for(let i=0;i<46;i++){ const a=h()*6.283, v=60+h()*230; grain(x,y,Math.cos(a)*v,Math.sin(a)*v,1.3+h()*.9); } }
+    g.clearRect(0,0,W,H);
+    for(let i=grains.length-1;i>=0;i--){ const p=grains[i]; p.reste-=dt; if(p.reste<=0||p.y>H+10){ grains.splice(i,1); continue; }
+      if(p.vie<5){ p.vx*=1-1.5*dt; p.vy=p.vy*(1-1.5*dt)+130*dt; } p.x+=p.vx*dt; p.y+=p.vy*dt; p.a+=dt*9;
+      g.globalAlpha=Math.min(1,p.reste)*(.55+.45*Math.sin(p.a)); g.fillStyle=p.ton; g.save(); g.translate(p.x,p.y); g.rotate(p.a/3); g.fillRect(-p.r,-p.r*.6,p.r*2,p.r*1.2); g.restore(); }
+    g.globalAlpha=1;
+    if(grains.length||tirs.length) feteRaf=requestAnimationFrame(image);
+  })(debut);
+}
 PREMIUM_LOCKED.forEach(id=>{
   const el=$(id); if(!el) return;
   el.addEventListener("click",(e)=>{
@@ -4222,7 +4393,7 @@ $("premiumRedeem").addEventListener("click", async ()=>{
     if(!ok && !codeValide && r && r.error) panneServeur=true;
   }catch(e){ panneServeur=true; }
   btn.disabled=false; btn.textContent=t("premiumRedeemBtn");
-  if(ok){ try{ localStorage.setItem("mise_premium","1"); }catch(e){} $("premiumCode").value=""; refreshLocks(); }
+  if(ok){ try{ localStorage.setItem("mise_premium","1"); }catch(e){} $("premiumCode").value=""; refreshLocks(); ouvrirFete(); }
   else {
     /* Un code bon mais non enregistré n'est pas un « code invalide » : le dire
        ainsi envoyait l'utilisateur chercher un problème qui n'existe pas, puis
@@ -4246,7 +4417,7 @@ $("premiumBuy").addEventListener("click", async ()=>{
   if(!jwt){ toast(t("premiumNeedLogin")); showAuth(); return; }
   const cA=$("consentAccess"), cW=$("consentWaiver");
   if(!(cA && cA.checked && cW && cW.checked)){
-    msg.textContent="Coche les deux cases pour continuer."; msg.classList.remove("hidden");
+    msg.textContent=t("cocheDeux"); msg.classList.remove("hidden");
     (cA && !cA.checked ? cA : cW).focus();
     return;
   }
@@ -4256,15 +4427,15 @@ $("premiumBuy").addEventListener("click", async ()=>{
       method:"POST",
       headers:{"content-type":"application/json", authorization:"Bearer "+jwt},
       body:JSON.stringify({
-        app:"mise", plan:"premium_month", returnUrl:location.origin+location.pathname,
+        app:"mise", plan:formule, returnUrl:location.origin+location.pathname,
         consents:{ immediateAccess:true, withdrawalWaiver:true },
       })
     });
     const d=await r.json().catch(()=>({}));
-    if(r.ok && d.url){ location.href=d.url; return; }   // → page Stripe hébergée
+    if(r.ok && d.url){ partirChezStripe(d.url); return; }   // → page Stripe hébergée
     msg.textContent=(d&&d.error)||t("premiumBuyErr"); msg.classList.remove("hidden");
   }catch(e){ msg.textContent=t("premiumBuyErr"); msg.classList.remove("hidden"); }
-  btn.disabled=false; btn.textContent=t("premiumBuyBtn");
+  boutonsPaiementPrets();
 });
 // Retour de Stripe : ?pay=success&session_id=… (ou ?pay=cancel). On vérifie côté serveur
 // avant d'activer — le paramètre d'URL seul ne prouve rien.
@@ -4277,13 +4448,13 @@ async function handlePayReturn(){
   try{ history.replaceState(null,"",location.pathname+(q.toString()?"?"+q.toString():"")+location.hash); }catch(e){}
   if(pay==="cancel"){ toast(t("payCancelled")); return; }
   if(pay!=="success" || !sid) return;
-  toast(t("payChecking"));
+  feteEnAttente();
   try{
     const r=await fetch(PAY_API+"/status?session_id="+encodeURIComponent(sid));
     const d=await r.json().catch(()=>({}));
-    if(r.ok && d.paid){ try{ localStorage.setItem("mise_premium","1"); }catch(e){} refreshLocks(); toast(t("payThanks")); }
-    else toast(t("payNotPaid"));
-  }catch(e){ toast(t("payNotPaid")); }
+    if(r.ok && d.paid){ try{ localStorage.setItem("mise_premium","1"); }catch(e){} refreshLocks(); if($("premiumFete").classList.contains("hidden")) toast(t("payThanks")); else ouvrirFete(); }
+    else { fermerFete(); toast(t("payNotPaid")); }
+  }catch(e){ fermerFete(); toast(t("payNotPaid")); }
 }
 /* À la connexion, le serveur fait foi : la table premium_users décide, et le
    drapeau local n'est qu'un cache. On le RETIRE aussi quand le compte n'est
@@ -4376,7 +4547,9 @@ function applyLang(){
   set("resetTheme","resetTheme"); try{ renderBgRow(); }catch(e){}   // note de fond dans la bonne langue + thème courant
   if($("premiumCode")) $("premiumCode").placeholder=t("premiumCodePh");
   set("premiumRedeem","premiumRedeemBtn");
-  set("premiumBuy","premiumBuyBtn"); set("premiumOr","premiumOr");
+  renderFormule(); set("consentAccessLbl","consentAccess",true); set("consentWaiverLbl","consentWaiver",true);
+  ["fMoisNom","fMoisPrix","fMoisNote","fAnNom","fAnPrix","fAnNote","premiumRevoir"].forEach(k=>set(k,k)); set("premiumPortal","premiumPortalBtn");
+  set("premiumOr","premiumOr");
   set("premModalTitle","premModalTitle"); set("premModalDesc","premModalDesc",true);
   set("premiumGoSettings","premModalGo"); set("premiumClose","premModalLater");
   set("shareAppBtn","shareApp"); set("convertBtn","convertOpen"); set("logoutBtn","logout");

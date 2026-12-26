@@ -22,6 +22,10 @@ export const SB_URL = process.env.SUPABASE_URL || "https://hpejfttwocclmqdtdiok.
 // clé publishable (déjà publique dans le front) — sert uniquement d'apikey pour valider les JWT
 export const SB_ANON = process.env.SUPABASE_ANON_KEY || "sb_publishable_vXQvAJWpR0kKwQ-Fo9aWLw__0x3B7k5";
 
+// Portail client propre à mise. : seulement ses deux formules, mois et année.
+// Celui par défaut du compte propose aussi Kcalcul. N'existe qu'en live.
+export const PORTAIL_MISE = "bpc_1UqtMf3632fblzxLV3wA0fpA";
+
 // ---- Catalogue produits ----
 // `price`  : ID du prix LIVE dans le catalogue Stripe de montappli. Utilisé dès que la
 //            clé est une sk_live_ — c'est Stripe qui fait foi pour le montant et la devise.

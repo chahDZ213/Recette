@@ -12,7 +12,7 @@
 //
 // Prérequis portail : il doit avoir été configuré une fois dans le dashboard
 // Stripe (Paramètres → Facturation → Portail client).
-import { cors, getStripe, safeReturnUrl, supabaseUserId, synchroniserAbonnement, SB_URL } from "./_lib.js";
+import { LIVE_MODE, PORTAIL_MISE, cors, getStripe, safeReturnUrl, supabaseUserId, synchroniserAbonnement, SB_URL } from "./_lib.js";
 
 const RIEN_A_RESILIER = "Aucun abonnement payant sur ce compte : il n'y a rien à résilier.";
 
@@ -45,7 +45,10 @@ export default async function handler(req, res) {
     const fallback = (process.env.PUBLIC_BASE_URL || "https://recette-xi.vercel.app").replace(/\/$/, "") + "/";
     const returnUrl = safeReturnUrl(req.body && req.body.returnUrl, fallback);
     try {
-      const session = await stripe.billingPortal.sessions.create({ customer, return_url: returnUrl });
+      const session = await stripe.billingPortal.sessions.create({
+        customer, return_url: returnUrl,
+        ...(LIVE_MODE ? { configuration: PORTAIL_MISE } : {}),
+      });
       return res.status(200).json({ url: session.url });
     } catch (e) {
       // Client inconnu de Stripe : reste d'un essai en mode test, jamais un vrai abonné.
