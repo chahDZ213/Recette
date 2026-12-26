@@ -162,9 +162,10 @@ export async function ecrirePremium(userId, champs) {
     return corps;
   };
   try {
-    const maj = await fetch(`${SB_URL}/rest/v1/premium_users?user_id=eq.${encodeURIComponent(userId)}`, {
+    const modifier = () => fetch(`${SB_URL}/rest/v1/premium_users?user_id=eq.${encodeURIComponent(userId)}`, {
       method: "PATCH", headers: { ...headers, prefer: "return=representation" }, body: JSON.stringify(ligne),
     });
+    const maj = await modifier();
     if (!maj.ok) { await dire("PATCH", maj); return false; }
     const touchees = await maj.json().catch(() => []);
     if (Array.isArray(touchees) && touchees.length) return true;
@@ -173,8 +174,18 @@ export async function ecrirePremium(userId, champs) {
       method: "POST", headers, body: JSON.stringify({ user_id: userId, ...ligne }),
     });
     if (ajout.ok) return true;
+    /* 409 : Stripe envoie plusieurs messages à la fois pour un même paiement, et
+       un autre vient de créer la ligne. Elle existe maintenant : on la met à jour. */
+    const refus = await ajout.text().catch(() => "");
+    if (/23505/.test(refus)) {
+      const reprise = await modifier();
+      if (!reprise.ok) { await dire("PATCH (reprise)", reprise); return false; }
+      const lignes = await reprise.json().catch(() => []);
+      return Array.isArray(lignes) && lignes.length > 0;
+    }
+    console.error(`premium: POST a repondu ${ajout.status} ${refus.slice(0, 300)}`);
     // 23503 : le compte a été supprimé entre-temps, il n'y a plus rien à activer.
-    return /23503/.test(await dire("POST", ajout));
+    return /23503/.test(refus);
   } catch (e) { console.error("premium: ecriture impossible", e && e.message); return false; }
 }
 
