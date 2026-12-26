@@ -5,7 +5,7 @@
 // La clé OpenAI ne vit que côté serveur. Modèle et qualité pilotés par IMAGE_MODEL / IMAGE_QUALITY.
 export const maxDuration = 60;
 
-import { SB_URL, SB_ANON as SB_KEY, origineRefusee, utilisateur, estPremium, compter, rendre, messagePlafond } from "./_garde.js";
+import { SB_URL, SB_ANON as SB_KEY, origineRefusee, utilisateur, estPremium, compter, rendre, reprise, messagePlafond } from "./_garde.js";
 
 const BUCKET = "recipe-images";
 
@@ -63,7 +63,10 @@ export default async function handler(req, res) {
   const premium = await estPremium(userId);
   const place = { type: "photo", userId, premium };
   const motif = await compter(req, place);
-  if (motif) return res.status(429).json({ code: "plafond", motif, error: messagePlafond(motif, premium, body.lang === "en") });
+  if (motif) {
+    const quand = await reprise(motif, place);
+    return res.status(429).json({ code: "plafond", motif, reprise: quand, error: messagePlafond(motif, premium, body.lang === "en", quand) });
+  }
 
   const model = process.env.IMAGE_MODEL || "gpt-image-2";
   const quality = process.env.IMAGE_QUALITY || "low";

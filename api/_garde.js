@@ -138,6 +138,29 @@ export async function compter(req, { type, userId = null, premium = false, n = 1
   const cle = userId || ip || "inconnu";
   return compterEnMemoire(type + ":" + cle, n, p.compte || [p.ip, p.ip]);
 }
+/* À quelle heure la prochaine demande passera. Les limites sont glissantes :
+   chaque tranche d'une heure se libère 24 h (ou 30 jours) plus tard. On rend
+   l'instant où toutes les limites du compte sont de nouveau respectées, ou null
+   si on ne sait pas (limite générale, base injoignable) : l'appli n'affiche alors rien. */
+export async function reprise(motif, { type, userId, premium = false }) {
+  const p = plafondsDe(type, premium === true).compte;
+  if (!svc() || !userId || !p || !["heure", "jour", "mois"].includes(motif)) return null;
+  const H = 3600_000, t = Date.now(), J30 = 30 * 24 * H;
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/mise_usage?qui=eq.${encodeURIComponent("c:" + userId)}&type=eq.${type}`
+      + `&n=gt.0&heure=gt.${encodeURIComponent(new Date(t - J30).toISOString())}&select=heure,n&order=heure.asc`, { headers: svcHeaders() });
+    if (!r.ok) return null;
+    const l = (await r.json()).map((x) => ({ t: Date.parse(x.heure), n: x.n }));
+    let fin = 0;
+    for (const [duree, max] of [[H, p[0]], [24 * H, p[1]], [J30, p[2]]]) {
+      if (max < 1) return null;
+      const dedans = l.filter((x) => x.t > t - duree);
+      let somme = dedans.reduce((s, x) => s + x.n, 0);
+      for (const x of dedans) { if (somme + 1 <= max) break; somme -= x.n; fin = Math.max(fin, x.t + duree); }
+    }
+    return fin > t ? new Date(fin).toISOString() : null;
+  } catch { return null; }
+}
 // Rend les unités quand le fournisseur est en panne : rien n'a été facturé.
 export async function rendre(req, { type, userId = null, premium = false, n = 1 }) {
   if (!svc()) return;
@@ -149,7 +172,14 @@ export async function rendre(req, { type, userId = null, premium = false, n = 1 
     });
   } catch {}
 }
-export function messagePlafond(motif, premium, en) {
+// `quand` : l'heure de reprise est connue, l'appli l'affiche ; inutile de dire « demain ».
+export function messagePlafond(motif, premium, en, quand) {
+  if (quand && motif === "heure") return en ? "That's a lot in a row!" : "Ça fait beaucoup d'affilée !";
+  if (quand && motif === "mois" && premium) return en ? "You've reached this month's limit." : "Tu as atteint la limite du mois.";
+  if (quand && motif === "jour") {
+    if (premium) return en ? "You've reached today's limit." : "Tu as atteint la limite du jour.";
+    return en ? "You've reached today's free limit. It's much higher with mise. premium." : "Tu as atteint la limite gratuite du jour. Avec mise. premium, elle est bien plus haute.";
+  }
   if (motif === "heure") return en ? "That's a lot in a row! Try again in an hour." : "Ça fait beaucoup d'affilée ! Réessaie dans une heure.";
   if (motif === "total") return en ? "mise. is very busy today. Try again a bit later." : "Il y a beaucoup de monde sur mise. aujourd'hui. Réessaie un peu plus tard.";
   if (motif === "mois") {
